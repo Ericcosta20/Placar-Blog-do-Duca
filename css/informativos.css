@@ -243,3 +243,35 @@ body[data-mode="info"] #layerStandings{ display:none; }
 @keyframes sdIn{ from{ opacity:0; transform: translateY(12px); } to{ opacity:1; transform:none; } }
 .intro-cascade .sd-item{ animation: sdIn .5s cubic-bezier(.2,.9,.25,1.05) both; animation-delay: calc(var(--i, 0) * 70ms + .3s); }
 .leaving .sd-item{ animation: otOut .4s ease both; }
+
+/* ---------- v7.0 — AVISO DA BOLINHA (gol em outro jogo) ---------- */
+.ball-card{
+  display:flex; align-items:center; gap: 14px; min-width: 330px;
+  background: var(--bg-rgba, rgba(12,15,20,.94)); color: var(--text, #f5f6f8);
+  border-radius: 999px; padding: 10px 26px 10px 12px; position:relative; overflow:hidden;
+  box-shadow: 0 16px 36px -16px rgba(0,0,0,.9); border: 2px solid var(--accent, #0057ff);
+  font-family: var(--f, 'Montserrat', sans-serif);
+}
+.ball-card[hidden]{ display:none; }
+.ball-track{ position:absolute; left:0; right:0; top:0; bottom:0; pointer-events:none; }
+.ball-ico{ width: 44px; height: 44px; flex: none; position:relative; z-index:2; filter: drop-shadow(0 3px 4px rgba(0,0,0,.5)); }
+.ball-txt{ display:flex; flex-direction:column; line-height:1.1; min-width:0; position:relative; z-index:2; }
+.ball-txt small{ font-size: 12px; font-weight: 800; letter-spacing:.18em; text-transform: uppercase; color: var(--goal, #22c55e); }
+.ball-txt b{ font-size: 26px; font-weight: 800; letter-spacing:.03em; text-transform: uppercase; white-space:nowrap; }
+.ball-txt em{ font-style:normal; font-size: 17px; font-weight: 700; opacity:.85; font-variant-numeric: tabular-nums; margin-top: 2px; }
+.ball-txt em:empty{ display:none; }
+/* a bolinha entra rolando da esquerda e para; o texto aparece depois */
+.ball-card.go .ball-ico{ animation: ballRoll 1.1s cubic-bezier(.2,.7,.3,1) both; }
+.ball-card.go .ball-txt{ animation: ballTxt .5s ease .75s both; }
+.ball-card.go{ animation: ballIn .35s ease both; }
+.ball-card.out{ animation: ballOut .4s ease both; }
+.ball-card.pop .ball-txt b, .ball-card.pop .ball-txt em{ animation: ballTxt .4s ease both; }
+@keyframes ballRoll{
+  from{ transform: translateX(-340px) rotate(-900deg); opacity:0; }
+  15%{ opacity:1; }
+  to{ transform: none; opacity:1; }
+}
+@keyframes ballTxt{ from{ opacity:0; transform: translateX(14px); } to{ opacity:1; transform:none; } }
+@keyframes ballIn{ from{ opacity:0; } to{ opacity:1; } }
+@keyframes ballOut{ from{ opacity:1; } to{ opacity:0; } }
+.ball-card.team .ball-txt b{ color: var(--text, #f5f6f8); }

@@ -4,7 +4,7 @@
  * corrige o bug da v3.x em que digitar rápido um time novo podia criar vários arquivos.
  */
 (() => {
-  const { $, escapeHtml, socket } = App;
+  const { $, $$, escapeHtml, socket } = App;
 
   const TEAM_PALETTES = window.Palettes.TEAMS; // v4.1: 26 paletas prontas (palettes.js)
   const COLOR_FIELDS = [
@@ -103,6 +103,12 @@
     $("#crestRemoveBtn").disabled = !draft.crestDataUrl;
   }
 
+  /** Miniatura da foto com o mesmo enquadramento do OBS (cobre o quadro; zoom e posição). */
+  function photoImgStyle(ph) {
+    const x = ph.x == null ? 50 : ph.x, y = ph.y == null ? 50 : ph.y;
+    return `object-position:${x}% ${y}%;transform:scale(${(ph.zoom || 100) / 100});transform-origin:${x}% ${y}%`;
+  }
+
   function renderPlayers() {
     const players = draft ? draft.players : [];
     $("#playersEmptyMsg").style.display = players.length ? "none" : "block";
@@ -111,9 +117,23 @@
       <tr class="${p.id === editingPlayerId ? "editing" : ""}">
         <td class="t-num"><span class="num-pill">${App.pad2(p.number)}</span></td>
         <td>${escapeHtml(p.name)}</td><td>${escapeHtml(p.position || "")}</td><td class="muted">${escapeHtml(p.notes || "")}</td>
+        <td class="t-photo"><button class="ph-thumb ${p.photo ? "has" : ""}" data-photo="${p.id}" title="${p.photo ? "Editar a foto" : "Adicionar foto"}">${p.photo ? `<img data-ph="${p.id}" alt="" style="${photoImgStyle(p.photo)}">` : App.ico("image")}</button></td>
         <td class="t-act"><button class="icon-btn sm" data-edit="${p.id}" title="Editar">${App.ico("edit")}</button><button class="icon-btn sm danger" data-del="${p.id}" title="Excluir">${App.ico("trash")}</button></td>
       </tr>`).join("");
     $("#playersCount").textContent = players.length;
+    hydrateThumbs();
+  }
+  /* Placar App 2.0: a imagem fica no Firebase (placar/photos) e só é baixada aqui, uma a uma, com cache no aparelho */
+  function hydrateThumbs() {
+    if (!draft || !window.PlacarPhotos) return;
+    const tid = draft.id;
+    $$("#playersTableBody img[data-ph]").forEach((img) => {
+      const p = draft.players.find((x) => x.id === img.dataset.ph);
+      if (!p || !p.photo || !tid) return;
+      const tmp = photoTmp.get(p.id);
+      if (tmp && tmp.v === p.photo.v) { img.src = tmp.d; return; }
+      window.PlacarPhotos.get(tid, p.id, p.photo.v).then((d) => { if (d && img.isConnected) img.src = d; });
+    });
   }
 
   function resetPlayerForm() {
@@ -130,7 +150,7 @@
   $("#captainSymbol").addEventListener("change", (e) => { draft.captainSymbol = e.target.value; touch(); });
 
   /* ---------- Escudo (v6.2): aceita PNG, JPG, WebP e GIF; reduz para no máximo 512 px (PNG com transparência) ----------
-     Escudo enorme (ex.: 4096 × 4096) pesava no painel, no ar e quebrava o PDF do resumo. */
+     Escudo enorme (ex.: 4096 × 4096) pesava no painel, no ar e deixava tudo lento. */
   const CREST_MAX = 512, CREST_OK = ["image/png", "image/jpeg", "image/webp", "image/gif"];
   const loadImage = (src) => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error("Não consegui abrir essa imagem.")); i.src = src; });
   /** Devolve { dataUrl, w, h, from, reduced } com o escudo redesenhado em PNG (<= 512 px no lado maior). */
@@ -157,7 +177,7 @@
     try {
       const r = await normalizeCrest(url);
       draft.crestDataUrl = r.dataUrl; renderCrest(); touch();
-      if (r.reduced) App.toast(`Escudo reduzido de ${r.from[0]}×${r.from[1]} para ${r.w}×${r.h} px (mais leve para o painel, o OBS e o PDF).`, "ok", 4200);
+      if (r.reduced) App.toast(`Escudo reduzido de ${r.from[0]}×${r.from[1]} para ${r.w}×${r.h} px (mais leve para o painel e para as artes).`, "ok", 4200);
     } catch (err) { App.toast(err.message, "err", 4200); }
     URL.revokeObjectURL(url);
   });
@@ -230,6 +250,82 @@
   $("#sortByNumber").addEventListener("click", () => { draft.players.sort((a, b) => a.number - b.number); renderPlayers(); touch(); });
   $("#sortByName").addEventListener("click", () => { draft.players.sort((a, b) => a.name.localeCompare(b.name, "pt-BR")); renderPlayers(); touch(); });
 
+  /* ---------- Foto do jogador (v7.2; Placar App 2.0) ----------
+     A imagem é reduzida aqui (até 720 × 900 px e ~400 KB; WebP/PNG se tiver transparência, senão JPG) e guardada em Base64
+     no Firebase (placar/photos/…). O enquadramento (zoom/posição/recortada) e a versão ficam no cadastro do time. */
+  const PHOTO_OK = ["image/png", "image/jpeg", "image/webp"];
+  const photoTmp = new Map();   // jogador -> { d, v } (a foto que acabou de ser enviada, para mostrar sem baixar de novo)
+  let photoPid = null;
+  const phPlayer = () => (draft ? draft.players.find((x) => x.id === photoPid) : null);
+  const phOv = $("#photoModalOverlay");
+
+  function renderPhotoModal() {
+    const p = phPlayer(); if (!p) return;
+    const ph = p.photo;
+    $("#photoModalTitle").textContent = `Foto — ${App.pad2(p.number)} ${p.name}`;
+    const img = $("#phImg");
+    img.hidden = !ph; $("#phEmpty").hidden = !!ph;
+    $("#phBg").style.background = `linear-gradient(165deg, ${draft.primaryColor || "#0057ff"}, ${draft.bgColor || "#0c0f14"})`;
+    $("#phBg").style.display = ph && ph.cutout ? "block" : "none";
+    if (ph) {
+      img.setAttribute("style", photoImgStyle(ph));
+      const tmp = photoTmp.get(p.id);
+      if (tmp && tmp.v === ph.v) img.src = tmp.d;
+      else { img.removeAttribute("src"); window.PlacarPhotos.get(draft.id, p.id, ph.v).then((d) => { if (d && phPlayer() === p) img.src = d; }); }
+    }
+    $("#phPickText").textContent = ph ? "Trocar foto…" : "Escolher foto…";
+    $("#phCutout").checked = !!(ph && ph.cutout);
+    [["phZoom", "zoom", 100, "%"], ["phX", "x", 50, "%"], ["phY", "y", 50, "%"]].forEach(([id, k, d, u]) => {
+      const el = $("#" + id); el.disabled = !ph; el.value = ph && ph[k] != null ? ph[k] : d; $("#" + id + "V").textContent = el.value + u;
+    });
+    $("#phCutout").disabled = !ph; $("#phRemove").disabled = !ph;
+  }
+  const openPhoto = (pid) => { photoPid = pid; renderPhotoModal(); phOv.classList.add("open"); };
+  const closePhoto = () => { phOv.classList.remove("open"); photoPid = null; renderPlayers(); };
+  $("#playersTableBody").addEventListener("click", (e) => { const b = e.target.closest("[data-photo]"); if (b) openPhoto(b.dataset.photo); });
+  $("#phDone").addEventListener("click", closePhoto);
+  phOv.addEventListener("mousedown", (e) => { if (e.target === phOv) closePhoto(); });
+
+  /** Garante que o time e o jogador já existem no servidor antes de enviar a foto. */
+  function saveNow() { return new Promise((res) => socket.emit("teams:save", draft, (r) => { if (r && r.ok && !draft.id) { draft.id = r.team.id; loadedKey = r.team.id; } res(r); })); }
+
+  $("#phFile").addEventListener("change", async (e) => {
+    const file = e.target.files[0]; e.target.value = "";
+    const p = phPlayer(); if (!file || !p) return;
+    if (!PHOTO_OK.includes(file.type)) { App.toast(`“${file.name}” não é uma imagem aceita. Use PNG, JPG ou WebP.`, "err", 5200); return; }
+    try {
+      $("#phInfo").textContent = "Preparando a foto…";
+      const r = await window.PlacarPhotos.prepare(file);
+      const cur = p.photo || {};
+      const sv = await saveNow();
+      if (!sv || !sv.ok) throw new Error("Salve o time antes (digite o nome).");
+      const v = Date.now();
+      await Promise.race([window.PlacarPhotos.put(draft.id, p.id, r.dataUrl, v), new Promise((_, rej) => setTimeout(() => rej(new Error("O Firebase não respondeu. Confira a internet e as regras do banco (guia).")), 20000))]);
+      p.photo = { cutout: r.cutout, zoom: cur.zoom || 100, x: cur.x == null ? 50 : cur.x, y: cur.y == null ? 50 : cur.y, v };
+      photoTmp.set(p.id, { d: r.dataUrl, v });
+      await saveNow();
+      renderPhotoModal();
+      $("#phInfo").textContent = (r.cutout ? "Foto com transparência detectada: marcada como recortada. " : "Foto com fundo: aparece como está no quadro. ") + (r.to[0] !== r.from[0] ? `Reduzida de ${r.from[0]}×${r.from[1]} para ${r.to[0]}×${r.to[1]} px.` : "");
+    } catch (err) { $("#phInfo").textContent = ""; App.toast(err.message, "err", 5200); }
+  });
+  const phFrame = () => { const p = phPlayer(); if (!p || !p.photo) return null; return p.photo; };
+  $("#phCutout").addEventListener("change", (e) => { const ph = phFrame(); if (!ph) return; ph.cutout = e.target.checked; renderPhotoModal(); touch(); });
+  [["phZoom", "zoom", "%"], ["phX", "x", "%"], ["phY", "y", "%"]].forEach(([id, k, u]) => $("#" + id).addEventListener("input", (e) => {
+    const ph = phFrame(); if (!ph) return;
+    ph[k] = Number(e.target.value); $("#" + id + "V").textContent = e.target.value + u;
+    $("#phImg").setAttribute("style", photoImgStyle(ph)); touch();
+  }));
+  $("#phRemove").addEventListener("click", async () => {
+    const p = phPlayer(); if (!p || !p.photo) return;
+    if (!(await App.confirm(`Remover a foto de "${p.name}"?`, { title: "Remover foto", okText: "Remover", danger: true }))) return;
+    try {
+      await saveNow();
+      await window.PlacarPhotos.remove(draft.id, p.id);
+      photoTmp.delete(p.id);
+      p.photo = null; await saveNow(); delete p.photo; renderPhotoModal(); renderPlayers();
+    } catch (err) { App.toast(err.message, "err"); }
+  });
+
   /* ---------- Lista: selecionar / novo / excluir / duplicar ---------- */
   $("#teamList").addEventListener("click", (e) => {
     const b = e.target.closest("[data-team]");
@@ -242,6 +338,7 @@
     if (!draft || !draft.id) return;
     if (!(await App.confirm(`Excluir o time "${draft.name}"? Esta ação não pode ser desfeita.`, { title: "Excluir time", okText: "Excluir", danger: true }))) return;
     const id = draft.id;
+    if (window.PlacarPhotos) window.PlacarPhotos.removeTeam(JSON.parse(JSON.stringify(draft))).catch(() => {});   // apaga as fotos do Firebase
     socket.emit("teams:delete", id, () => {
       App.toast("Time excluído.", "ok");
       draft = null; loadedKey = null;
@@ -252,7 +349,7 @@
     if (!draft || !draft.id) return;
     const copy = JSON.parse(JSON.stringify(draft));
     copy.id = null; copy.name = draft.name + " (cópia)";
-    copy.players = copy.players.map((p) => ({ ...p, id: App.generateId() }));
+    copy.players = copy.players.map((p) => { const { photo, ...rest } = p; return { ...rest, id: App.generateId() }; }); // a foto fica no time original
     loadDraft(copy);
     doSave();
   });

@@ -1,5 +1,5 @@
 /**
- * io() das ARTES (Placar App 1.1) — no lugar do Socket.IO.
+ * io() das ARTES (Placar App 2.0) — no lugar do Socket.IO.
  * As artes continuam escutando "state:sync", "teams:sync", "clock:tick" e os efeitos (art:replay…),
  * só que agora esses eventos vêm do Firebase:
  *   placar/stateJson  -> state:sync        placar/teamsJson -> teams:sync
@@ -14,7 +14,7 @@
     const m = Math.floor(sec / 60), base = PERIOD_BASE[period] ?? 0, reg = PERIOD_REG[period] ?? 45;
     return m <= reg ? String(base + m) : `${base + reg}+${m - reg}`;
   };
-  const SOURCE_BY_SEG = { "": "escalacao", placar: "placar", eventos: "eventos", "linha-do-tempo": "linhaDoTempo", penaltis: "penaltis", "fim-de-jogo": "fimDeJogo", classificacao: "classificacao", informativos: "informativos" };
+  const SOURCE_BY_SEG = { "": "escalacao", placar: "placar", eventos: "eventos", "linha-do-tempo": "linhaDoTempo", penaltis: "penaltis", "fim-de-jogo": "fimDeJogo", "inicio-de-jogo": "inicioDeJogo", campo: "campo", patrocinadores: "patrocinadores", classificacao: "classificacao", informativos: "informativos" };
   const sourceOfPage = () => {
     const m = location.pathname.replace(/\/index\.html$/, "").replace(/\/+$/, "").match(/\/arte(?:\/([^/]+))?$/);
     return m ? (SOURCE_BY_SEG[m[1] || ""] || null) : null;
@@ -90,7 +90,7 @@
   }
 
   function makeLoopbackSocket(opts) {
-    return parentEngine.connect({ query: opts.query || { kind: "arte" }, referer: location.origin + "/arte" + (sourceOfPage() ? "/" + ({ escalacao: "", placar: "placar", eventos: "eventos", linhaDoTempo: "linha-do-tempo", penaltis: "penaltis", fimDeJogo: "fim-de-jogo", classificacao: "classificacao", informativos: "informativos" })[sourceOfPage()] : "") + (opts.preview ? "?preview=1" : "") });
+    return parentEngine.connect({ query: opts.query || { kind: "arte" }, referer: location.origin + "/arte" + (sourceOfPage() ? "/" + ({ escalacao: "", placar: "placar", eventos: "eventos", linhaDoTempo: "linha-do-tempo", penaltis: "penaltis", fimDeJogo: "fim-de-jogo", inicioDeJogo: "inicio-de-jogo", campo: "campo", patrocinadores: "patrocinadores", classificacao: "classificacao", informativos: "informativos" })[sourceOfPage()] : "") + (opts.preview ? "?preview=1" : "") });
   }
 
   window.io = function (userOpts) {

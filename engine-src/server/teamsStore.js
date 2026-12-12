@@ -77,13 +77,16 @@ function normalizeTeam(raw, forcedId) {
       while (seen.has(pid)) pid = newPlayerId();
       seen.add(pid);
       const num = parseInt(p.number, 10);
-      return {
+      const out = {
         ...p,
         id: pid,
         number: Number.isFinite(num) ? num : 0,
         name: String(p.name == null ? "" : p.name),
         position: String(p.position == null ? "" : p.position),
       };
+      const ph = sanitizePhoto(p.photo);
+      if (ph) out.photo = ph; else delete out.photo;
+      return out;
     });
   merged.name = String(merged.name || "");
   // v6.2 — o escudo só pode ser uma imagem (data URL png/jpeg/webp/gif); qualquer outra coisa é descartada
@@ -91,6 +94,26 @@ function normalizeTeam(raw, forcedId) {
   merged.shortName = String(merged.shortName || "");
   return merged;
 }
+
+/* ---------- Foto do jogador (v7.2; Placar App 2.0) ----------
+ * No Placar App a imagem NÃO fica no cadastro do time: ela é guardada em Base64 em placar/photos/<time>__<jogador> no Firebase
+ * (ver js/photo-store.js). Aqui o jogador só carrega o enquadramento e a versão: photo = { cutout, zoom, x, y, v }.
+ * v > 0 significa "este jogador tem foto". Sem v, a foto é descartada. */
+const clampNum = (v, a, b, d) => { const n = Number(v); return Number.isFinite(n) ? Math.max(a, Math.min(b, n)) : d; };
+
+/** Enquadramento: zoom (100–300 %), posição horizontal/vertical (0–100 %), foto recortada (sem fundo) ou não. */
+function sanitizeFraming(src) {
+  return { cutout: !!(src && src.cutout), zoom: clampNum(src && src.zoom, 100, 300, 100), x: clampNum(src && src.x, 0, 100, 50), y: clampNum(src && src.y, 0, 100, 50) };
+}
+function sanitizePhoto(ph) {
+  if (!ph || typeof ph !== "object") return null;
+  const v = Number(ph.v);
+  if (!Number.isFinite(v) || v <= 0) return null;
+  return { ...sanitizeFraming(ph), v };
+}
+/** Compatibilidade com a versão de computador: aqui o time já é "leve". */
+const publicTeam = (t) => t;
+function listTeamsPublic() { return listTeams(); }
 
 /** Gera um id único a partir do nome, evitando colisão com arquivos existentes. */
 function generateId(name) {
@@ -149,12 +172,24 @@ function saveTeam(team) {
   let id = sanitizeId(team.id);
   if (!id) id = generateId(team.name);
   const existing = getTeam(id) || defaultTeam(id, team.name);
+  // a foto (só o enquadramento e a versão) pode faltar no que o painel manda: nesse caso mantém a que já estava no jogador.
+  // photo: null = remoção explícita.
+  const oldPhotos = new Map((existing.players || []).filter((p) => p && p.photo && p.photo.v).map((p) => [String(p.id), p.photo]));
+  const players = (Array.isArray(team.players) ? team.players : existing.players || []).map((p) => {
+    if (!p || typeof p !== "object") return p;
+    const inc = p.photo;
+    if (inc === null) { const { photo, ...rest } = p; return rest; }
+    if (inc && inc.v) return p;
+    const old = oldPhotos.get(String(p.id));
+    if (!old) { const { photo, ...rest } = p; return rest; }
+    return { ...p, photo: { ...old, ...(inc ? sanitizeFraming(inc) : {}) } };
+  });
   const merged = normalizeTeam(
     {
       ...existing,
       ...team,
       id,
-      players: Array.isArray(team.players) ? team.players : existing.players,
+      players,
     },
     id
   );
@@ -185,6 +220,8 @@ function deleteAllTeams() {
 module.exports = {
   TEAMS_DIR,
   listTeams,
+  listTeamsPublic,
+  publicTeam,
   getTeam,
   saveTeam,
   deleteTeam,

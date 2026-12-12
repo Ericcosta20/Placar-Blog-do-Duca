@@ -1,6 +1,6 @@
 /**
- * RESUMO DA PARTIDA (v6.0): prévia + baixar PDF/TXT + copiar texto.
- * A prévia vem do mesmo modelo (motor do painel) que gera o TXT e a impressão/PDF, então o que você vê é o que sai no arquivo.
+ * RESUMO DA PARTIDA (v6.0): prévia + baixar TXT + copiar texto.
+ * A prévia vem do mesmo modelo (motor do painel) que gera o TXT, então o que você vê é o que sai no arquivo.
  */
 (() => {
   const { $, $$, escapeHtml } = App;
@@ -27,7 +27,7 @@
     if (sm.pens) out.push(`<div class="sp-sub" style="text-align:center;margin-top:-8px">Pênaltis: <b>${sm.pens.home} × ${sm.pens.away}</b></div>`);
     if (o.stadium && sm.stadium) {
       const sd = sm.stadium;
-      out.push(`<h3>Estádio</h3><div class="sp-stadium">${sd.photoUrl ? `<img src="${escapeHtml(sd.photoUrl)}" alt="">` : ""}<div>${sd.name ? `<b>${escapeHtml(sd.name)}</b>${sd.nickname ? ` <span class="sp-muted">(${escapeHtml(sd.nickname)})</span>` : ""}` : ""}<table>${sd.items.map((x) => `<tr><td class="min" style="width:150px">${escapeHtml(x.label)}</td><td>${escapeHtml(x.value)}</td></tr>`).join("")}</table></div></div>`);
+      out.push(`<h3>${escapeHtml(sd.label || "Estádio")}</h3><div class="sp-stadium"><div>${sd.name ? `<b>${escapeHtml(sd.name)}</b>${sd.nickname ? ` <span class="sp-muted">(${escapeHtml(sd.nickname)})</span>` : ""}` : ""}<table>${sd.items.map((x) => `<tr><td class="min" style="width:150px">${escapeHtml(x.label)}</td><td>${escapeHtml(x.value)}</td></tr>`).join("")}</table></div></div>`);
     }
     if (o.officials && sm.officials.length) {
       out.push(`<h3>Arbitragem</h3><table>${sm.officials.map((x) => `<tr><td class="min" style="width:120px">${escapeHtml(x.role)}</td><td>${escapeHtml(x.name)}${x.from ? ` <span class="sp-muted">(${escapeHtml(x.from)})</span>` : ""}</td></tr>`).join("")}</table>`);
@@ -97,22 +97,6 @@
       setTimeout(() => URL.revokeObjectURL(a.href), 4000);
     } catch (err) { App.toast("Não consegui gerar o TXT.", "err"); }
   });
-  /* PDF: abre uma página só com o resumo e chama a impressão — no celular/computador escolha "Salvar como PDF". */
-  $("#sumPdfBtn").addEventListener("click", (e) => {
-    e.preventDefault();
-    try {
-      const sm = model();
-      const w = window.open("", "_blank");
-      if (!w) { App.toast("O navegador bloqueou a janela. Permita pop-ups e tente de novo.", "err", 4500); return; }
-      const sheets = [...document.querySelectorAll('link[rel="stylesheet"]')].map((l) => `<link rel="stylesheet" href="${l.href}">`).join("");
-      w.document.write(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>${escapeHtml(window.__placarSummary.fileBase(sm))}</title>${sheets}
-        <style>body{background:#fff!important;color:#111!important;margin:0;padding:24px;font-family:system-ui,sans-serif}.sum-paper{max-width:760px;margin:0 auto}.sum-preview{max-height:none!important;overflow:visible!important}@media print{body{padding:0}}</style></head>
-        <body><div class="sum-paper"><div id="sumPreview" class="sum-preview">${html(sm)}</div></div></body></html>`);
-      w.document.close();
-      w.onload = () => setTimeout(() => { w.focus(); w.print(); }, 350);
-    } catch (err) { App.toast("Não consegui abrir o resumo para imprimir.", "err"); }
-  });
-
   // atualiza sozinho enquanto a página está aberta e a partida muda (placar, eventos…)
   App.registerPage("resumo", { render: () => { syncFromState(); later(); }, onShow: () => { syncFromState(); refresh(); } });
 })();

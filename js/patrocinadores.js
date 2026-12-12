@@ -1,5 +1,5 @@
 /**
- * ARTE DE PATROCINADORES (Placar App 1.1) — lê a playlist publicada no Firebase e roda em loop infinito.
+ * ARTE DE PATROCINADORES (Placar App 2.0) — lê a playlist publicada no Firebase e roda em loop infinito.
  *   placar/sponsors/live      -> playlist publicada (JSON)
  *   placar/sponsors/ctl       -> { playing, startedAt, offsetMs, visible }  (pausar / pular / reiniciar / mostrar)
  *   placar/sponsors/images/ID -> imagem em Base64

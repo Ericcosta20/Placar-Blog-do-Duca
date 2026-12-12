@@ -1,5 +1,5 @@
 /**
- * BANCO DE DADOS (Placar App 1.1): importar da versão de computador (zip, pasta data ou .json), baixar uma cópia e recomeçar.
+ * BANCO DE DADOS (Placar App 2.0): importar da versão de computador (zip, pasta data ou .json), baixar uma cópia e recomeçar.
  * Os dados vivem no Firebase; a importação passa pelo motor do painel (evento "engine:import").
  */
 (() => {
@@ -143,10 +143,30 @@
     if (!(await App.confirm("Importar o que está marcado? Isso substitui os dados atuais dessas partes. Baixe uma cópia antes se quiser guardar o que existe agora.", { title: "Importar dados", okText: "Importar" }))) return;
     const btn = $("#dbImportBtn"); btn.disabled = true;
     const teams = [];
-    for (const t of staged.teams.values()) teams.push({ ...t, crestDataUrl: await shrinkCrest(t.crestDataUrl) });
+    let photosOk = 0, photosFail = 0;
+    for (const t0 of staged.teams.values()) {
+      const t = { ...t0, crestDataUrl: await shrinkCrest(t0.crestDataUrl) };
+      // Placar App 2.0 — fotos de backups da escalação (7.2) vêm dentro do time: reduz e manda para o Firebase
+      t.players = [];
+      for (const p0 of (t0.players || [])) {
+        const p = { ...p0 };
+        if (p.photo && p.photo.dataUrl) {
+          try {
+            status(`Enviando fotos… (${photosOk + photosFail + 1})`, "ok");
+            const r = await window.PlacarPhotos.prepareDataUrl(p.photo.dataUrl);
+            const v = Date.now() + photosOk;
+            await window.PlacarPhotos.put(t.id, p.id, r.dataUrl, v);
+            p.photo = { cutout: !!(p.photo.cutout || r.cutout), zoom: p.photo.zoom, x: p.photo.x, y: p.photo.y, v };
+            photosOk++;
+          } catch (_) { delete p.photo; photosFail++; }
+        }
+        t.players.push(p);
+      }
+      teams.push(t);
+    }
     socket.emit("engine:import", { teams, state: staged.state, parts }, (res) => {
       if (res && res.ok) {
-        App.toast(`Importado: ${res.teams} time(s)${res.state ? " e dados da partida/arte" : ""}.`, "ok", 4200);
+        App.toast(`Importado: ${res.teams} time(s)${res.state ? " e dados da partida/arte" : ""}${photosOk ? `, ${photosOk} foto(s)` : ""}${photosFail ? ` (${photosFail} foto(s) não puderam ser enviadas)` : ""}.`, photosFail ? "err" : "ok", 5200);
         staged = null; status(""); renderReview();
       } else { btn.disabled = false; App.toast((res && res.error) || "Não consegui importar.", "err", 5000); }
     });
@@ -160,8 +180,15 @@
   $("#dbFolderInput").addEventListener("change", (e) => { handleFiles(e.target.files); e.target.value = ""; });
 
   /* ---------- exportar ---------- */
-  $("#dbExportBtn").addEventListener("click", () => {
-    const bundle = { format: FORMAT, appVersion: "placar-app-1.1.0", exportedAt: new Date().toISOString(), state: App.state, teams: App.teams };
+  $("#dbExportBtn").addEventListener("click", async () => {
+    // as fotos ficam em nós separados do Firebase: entram no arquivo como photo.dataUrl (mesmo formato da escalação 7.2)
+    const teams = JSON.parse(JSON.stringify(App.teams));
+    let n = 0;
+    for (const t of teams) for (const p of (t.players || [])) {
+      if (!p.photo || !p.photo.v) continue;
+      try { const d = await window.PlacarPhotos.get(t.id, p.id, p.photo.v); if (d) { p.photo.dataUrl = d; n++; } else delete p.photo; } catch (_) { delete p.photo; }
+    }
+    const bundle = { format: FORMAT, appVersion: "placar-app-2.0.0", exportedAt: new Date().toISOString(), state: App.state, teams };
     const blob = new Blob([JSON.stringify(bundle)], { type: "application/json" });
     const a = document.createElement("a");
     const d = new Date(), p = (n) => String(n).padStart(2, "0");

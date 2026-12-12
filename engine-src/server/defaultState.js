@@ -20,7 +20,13 @@ function getDefaultMatchSide() {
     // Estatísticas por jogador NESTA partida (não altera o cadastro do time)
     // { [playerId]: { yellowCards, redCards, goals, substituted, enteredGame } }
     lineupStats: {},
+    // v7.0 — CAMPO TÁTICO: formação escolhida e quem ocupa cada vaga (ids na ordem das vagas; ver public/js/formations.js)
+    formation: { id: "", slots: [] },
   };
+}
+/** v7.0 — cartão do CAMPO TÁTICO (/arte/campo): um time por vez; reservas aparecem ao lado quando bench = true. */
+function getDefaultFieldCard() {
+  return { visible: false, side: "home", bench: false };
 }
 
 /**
@@ -42,6 +48,10 @@ function getDefaultShootout() {
 
 /** v5.0 — cartão de FIM DE JOGO (/arte/fim-de-jogo): só aparece quando visible = true. */
 function getDefaultFinalCard() {
+  return { visible: false };
+}
+/** v7.0 — cartão de INÍCIO DE JOGO (/arte/inicio-de-jogo): só aparece quando visible = true. */
+function getDefaultStartCard() {
   return { visible: false };
 }
 
@@ -116,6 +126,11 @@ function getDefaultState() {
       competition: "",
       round: "",
       matchDate: "",
+      // v7.0 — usados pelo cartão de início de jogo (todos opcionais)
+      kickoff: "",     // horário, ex.: "19h30"
+      startInfo1: "",  // linhas livres de informação (ex.: "Transmissão ao vivo — Blog do Duca")
+      startInfo2: "",
+      startInfo3: "",
     },
 
     match: {
@@ -161,6 +176,11 @@ function getDefaultState() {
 
       // v5.0 — cartão de fim de jogo (placar final + autores dos gols)
       finalCard: getDefaultFinalCard(),
+
+      // v7.0 — cartão de início de jogo
+      startCard: getDefaultStartCard(),
+      // v7.0 — campo tático no OBS (/arte/campo)
+      fieldCard: getDefaultFieldCard(),
     },
 
     // Visibilidade independente de cada módulo na arte (Browser Source)
@@ -226,27 +246,6 @@ function getDefaultState() {
       benchPageMs: 4000,      // quanto tempo cada "página" de reservas fica parada antes de subir (só quando há mais reservas que linhas)
       subMarker: true,        // ícone de substituição na linha de quem entrou (junto com gol e cartões)
       subMarkerShowOut: true, // mostra também o número de quem saiu ao lado do ícone
-      // ===== v5.2 — SONS (tocados pela Browser Source /arte/audio) =====
-      // Campos simples de propósito: dá para ajustar tudo pelo mesmo settings:patch do resto.
-      // Src = "preset:<id>" (sons sugeridos) | "user:<arquivo>" (data/audio) | "" (nenhum).
-      audio: {
-        autoEnabled: true,   // chave geral dos sons automáticos (gol, substituição, cartões, gol anulado)
-        masterVolume: 80,    // % — volume geral (vale também para os botões de soundpad)
-        golOn: true,    golSrc: "preset:gol-buzina-torcida",       golVol: 100,
-        subOn: true,    subSrc: "preset:sub-sino-duplo",           subVol: 90,
-        yellowOn: true, yellowSrc: "preset:amarelo-apito",         yellowVol: 90,
-        redOn: true,    redSrc: "preset:vermelho-apito-longo",     redVol: 90,
-        annulOn: true,  annulSrc: "preset:anulado-buzina-descendente", annulVol: 90,
-        // botões de soundpad (aparecem na aba Partida) — nome, som e volume de cada um
-        pad1Label: "Buzina", pad1Src: "preset:buzina", pad1Vol: 90,
-        pad2Label: "Torcida", pad2Src: "preset:torcida", pad2Vol: 90,
-        pad3Label: "Apito final", pad3Src: "preset:apito-final", pad3Vol: 90,
-        pad4Label: "Palmas", pad4Src: "preset:palmas", pad4Vol: 100,
-        pad5Label: "Sirene", pad5Src: "preset:sirene", pad5Vol: 80,
-        pad6Label: "Tambor", pad6Src: "preset:tambor", pad6Vol: 90,
-        pad7Label: "Suspense", pad7Src: "preset:suspense", pad7Vol: 90,
-        pad8Label: "Vinheta", pad8Src: "preset:vinheta", pad8Vol: 90,
-      },
 
       introStyle: "cascade",  // entrada ao ligar o módulo: 'cascade' | 'slide' | 'fade' | 'none'
       outroEnabled: true,     // saída animada ao desligar o módulo
@@ -313,6 +312,19 @@ function getDefaultState() {
         subCounterMode: "event",  // 'event' (aparece a cada substituição) | 'always' (fica no ar depois da 1ª) | 'off'
         subCounterMax: 5,         // substituições permitidas por time
         subCounterExtraMs: 1500,  // quanto tempo fica na tela depois do aviso de substituição (modo 'event')
+
+        // ===== v7.0 — NOVOS MODELOS DE PLACAR (o modelo atual continua sendo o "classico", intacto) =====
+        // Os modelos novos usam fonte, cores, fundo, arredondamento, posição horizontal e "usar cores dos times" acima.
+        layout: "classico",        // 'classico' (o de sempre) | 'fino' (Placar 1) | 'tv' (Placar 2) | 'lateral' (Placar 3)
+        altExpanded: false,        // Placar 1: false = fininho (siglas); true = aumentado (nomes inteiros, campeonato, período)
+        altScale: 100,             // % — tamanho geral dos modelos novos
+        altVPos: "top",            // 'top' | 'bottom' (a posição horizontal é a mesma "Posição na tela" acima)
+        altShowCrest: true,        // Placar 2 e 3: escudo do time
+        altShowCompetition: true,  // campeonato (Placar 1 aumentado e Placar 3)
+        altGoalFx: true,           // destaque simples quando o placar muda (sem crescer/animar o bloco todo)
+        altGoalColor: "#22c55e",   // v7.1: cor do destaque (troca sozinha se ficar igual à cor do time)
+        altGoalMs: 3000,           // quanto tempo o destaque fica
+        altIntro: "fade",          // entrada ao ligar o placar: 'fade' | 'slide' | 'none'
       },
 
       // ===== PERSONALIZAÇÃO DA FONTE DE EVENTOS ANIMADOS (v3.0/v3.2) =====
@@ -340,6 +352,20 @@ function getDefaultState() {
         // v4.1 — substituição mostra ENTRA (verde) e SAI (vermelho) em linhas separadas
         subInColor: "#22c55e",
         subOutColor: "#ef4444",
+        // v7.2 — GOL COM FOTO DO JOGADOR (só no gol; sem foto cadastrada usa o cartão de sempre)
+        goalPhoto: true,               // usar a foto no evento de gol
+        goalPhotoPosition: "bottom-left", // 'bottom-left' | 'bottom-center' | 'bottom-right' | 'center' | 'top-center'
+        goalPhotoDurationMs: 6000,
+        goalPhotoIntro: "rise",        // 'rise' | 'slide' | 'fade' | 'pop' | 'none'
+        goalPhotoHeight: 340,          // altura da foto em px (largura = 4:5)
+        goalPhotoNameSize: 56,
+        goalPhotoBg: "team",           // fundo atrás de fotos recortadas: 'team' | 'solid' | 'image'
+        goalPhotoBgColor: "#1b2336",
+        goalPhotoBgFile: "",           // imagem de fundo enviada (data/goalbg)
+        goalPhotoShowTeam: true,
+        goalPhotoShowCrest: true,
+        goalPhotoShowNumber: true,
+        goalPhotoShowMinute: true,
       },
 
       // ===== PERSONALIZAÇÃO DA LINHA DO TEMPO (v3.2) =====
@@ -437,6 +463,11 @@ function getDefaultState() {
         showRound: true,           // mostra a rodada quando for diferente da do jogo principal
         autoAlert: false,          // gol lançado em outro jogo aparece sozinho por alguns segundos, mesmo com a lista fora do ar
         alertMs: 7000,
+        // v7.0 — aviso da BOLINHA ("gol em outro jogo"): bolinha rola, o som toca e o nome do time sobe
+        ballPosition: "top-center", // posição do aviso na tela (mesmas posições do cartão)
+        ballMs: 4500,               // quanto tempo o aviso fica na tela
+        ballText: "GOL EM OUTRO JOGO", // texto antes de escolher o jogo
+        ballShowScore: true,        // mostra o placar do jogo depois de escolher
         introStyle: "cascade",
         outroStyle: "fade",
       },
@@ -470,7 +501,7 @@ function getDefaultState() {
         borderRadius: 14,
         bgColor: "#0c0f14", bgOpacity: 94,
         accentColor: "#0057ff", textColor: "#f5f6f8",
-        title: "ESTÁDIO",
+        title: "",   // vazio = usa o nome escolhido para o local (Estádio, Campo, Quadra…) — Partida → bloco do local
         slideMs: 5000,             // tempo de cada foto
         slideStyle: "fade",        // 'fade' | 'slide' | 'zoom' (zoom lento)
         showDots: true,            // bolinhas indicando a foto atual
@@ -501,8 +532,59 @@ function getDefaultState() {
         introStyle: "classic",  // v6.1 — entrada: classic|fade|slide|slide-right|rise|drop|zoom|pop|flip|spin|blur|wipe|wipe-down|bounce|none
         outroStyle: "classic",  // v6.1 — saída: classic|fade|slide|slide-right|rise|drop|zoom|pop|flip|spin|blur|wipe|wipe-down|none
       },
+
+      // ===== v7.0 — CARTÃO DE INÍCIO DE JOGO (/arte/inicio-de-jogo) =====
+      // Mesmo visual do cartão de fim de jogo. Opcional: só aparece quando você liga "Cartão de início de jogo" na aba Partida.
+      // ===== v7.0 — CAMPO TÁTICO (/arte/campo): um time por vez, com formação, técnico e (opcional) reservas ao lado =====
+      campo: {
+        fontFamily: "Montserrat",
+        position: "center",
+        width: 1180,              // largura do campo (px)
+        nameSize: 20,
+        circleSize: 62,           // tamanho da bolinha do jogador (px)
+        borderRadius: 18,
+        bgColor: "#0c0f14",
+        bgOpacity: 95,
+        accentColor: "#0057ff",
+        textColor: "#f5f6f8",
+        pitchStyle: "auto",       // 'auto' (campo ou quadra conforme a formação) | 'campo' | 'quadra' | 'escuro'
+        pitchColor: "#1f7a3a",    // cor do gramado (campo)
+        quadraColor: "#1d5fb0",   // cor da quadra de futsal (v7.1: azul, separada do gramado)
+        showCrest: true,
+        showCoach: true,
+        showFormation: true,
+        showNumbers: true,
+        showCards: true,          // cartões amarelo/vermelho ao lado do jogador
+        useTeamColors: true,      // camisa na cor principal do time (senão, cor de destaque)
+        benchTitle: "RESERVAS",
+        introStyle: "classic",
+        outroStyle: "classic",
+      },
+
+      inicioDeJogo: {
+        fontFamily: "Montserrat",
+        position: "center",
+        title: "HOJE TEM JOGO",
+        width: 860,
+        nameSize: 26,
+        infoSize: 20,
+        borderRadius: 16,
+        bgColor: "#0c0f14",
+        bgOpacity: 95,
+        accentColor: "#0057ff",
+        textColor: "#f5f6f8",
+        useTeamColors: true,
+        showCrest: true,
+        showCompetition: true,  // campeonato / rodada
+        showStadium: true,      // nome e cidade do estádio (aba Partida → Estádio)
+        showDate: true,         // data da partida (Configurações)
+        showKickoff: true,      // horário
+        showInfo: true,         // linhas de informação extra
+        introStyle: "classic",
+        outroStyle: "classic",
+      },
     },
   };
 }
 
-module.exports = { getDefaultState, getDefaultMatchSide, getDefaultShootout, getDefaultFinalCard, getDefaultLeague, getDefaultOthers, getDefaultOfficials, getDefaultZones, DEFAULT_CLUBS };
+module.exports = { getDefaultState, getDefaultMatchSide, getDefaultShootout, getDefaultFinalCard, getDefaultStartCard, getDefaultFieldCard, getDefaultLeague, getDefaultOthers, getDefaultOfficials, getDefaultZones, DEFAULT_CLUBS };

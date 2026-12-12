@@ -1,5 +1,5 @@
 /**
- * LOGIN (Placar App 1.1): tela de entrada do painel. E-mail + senha; a sessão fica salva no aparelho.
+ * LOGIN (Placar App 2.0): tela de entrada do painel. E-mail + senha; a sessão fica salva no aparelho.
  * As contas são criadas no Firebase Console (Authentication) — não há cadastro por aqui.
  */
 (() => {

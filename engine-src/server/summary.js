@@ -1,9 +1,9 @@
 /**
  * RESUMO DA PARTIDA (v6.0) — monta um relatório com times, placar, arbitragem, escalações iniciais,
- * gols em ordem, cartões e substituições (com o momento do intervalo) e exporta em TXT ou PDF.
+ * gols em ordem, cartões e substituições (com o momento do intervalo) e exporta em TXT.
  * ---------------------------------------------------------------
  * - buildSummary() lê só o estado (nada é gravado) e devolve um modelo simples;
- *   o painel mostra a prévia a partir dele, e TXT/PDF saem do MESMO modelo.
+ *   o painel mostra a prévia a partir dele, e o TXT sai do MESMO modelo.
  * - A escalação INICIAL é reconstruída desfazendo as substituições (a escalação do estado já tem os reservas que entraram).
  * - Substituição lançada durante o intervalo (evento com atInterval) aparece sob um bloco "Intervalo".
  */
@@ -111,11 +111,11 @@ function buildSummary(state, teamsList, opts = parseOpts()) {
 
   // ----- estádio (v6.1): só o que foi preenchido; a 1ª foto é a capa -----
   const sd = state.stadium || {};
-  const SD_ROWS = [["location", "Onde fica"], ["owner", "De quem é"], ["capacity", "Capacidade"], ["inauguration", "Inauguração"], ["record", "Recorde de público"], ["surface", "Gramado"], ["dimensions", "Campo (m)"], ["attendance", "Público do jogo"]];
+  const SD_ROWS = [["location", "Onde fica"], ["owner", "De quem é"], ["capacity", "Capacidade"], ["inauguration", "Inauguração"], ["record", "Recorde de público"], ["surface", "Gramado"], ["dimensions", "Medidas (m)"], ["attendance", "Público do jogo"]];
   const sdItems = SD_ROWS.filter(([k]) => sd[k]).map(([k, label]) => ({ label, value: sd[k] }));
   const cover = (sd.photos || [])[0];
   const stadium = (sd.name || sdItems.length || cover) ? {
-    name: sd.name || "", nickname: sd.nickname || "", items: sdItems,
+    label: sd.label || "Estádio", name: sd.name || "", nickname: sd.nickname || "", items: sdItems,
     photoUrl: cover ? "/stadium/photos/" + encodeURIComponent(cover.file) : "",
   } : null;
 
@@ -168,7 +168,7 @@ function toText(sm) {
     L.push("", line("─"));
   }
   if (o.stadium && sm.stadium) {
-    L.push("ESTÁDIO", "");
+    L.push(String(sm.stadium.label || "Estádio").toUpperCase(), "");
     if (sm.stadium.name) L.push(`  ${sm.stadium.name}${sm.stadium.nickname ? "  (" + sm.stadium.nickname + ")" : ""}`);
     sm.stadium.items.forEach((x) => L.push(`  ${pad(x.label, 20)} ${x.value}`));
     L.push("", line("─"));
@@ -218,225 +218,6 @@ function toText(sm) {
   return "﻿" + L.join("\r\n") + "\r\n";
 }
 
-/* ======================= PDF ======================= */
-function crestBuffer(dataUrl) {
-  const m = /^data:image\/(png|jpe?g);base64,(.+)$/i.exec(dataUrl || "");
-  return m ? Buffer.from(m[2], "base64") : null;
-}
-
-function toPdf(sm, res, filename) {
-  const PDFDocument = require("pdfkit");
-  const o = sm.opts;
-  const doc = new PDFDocument({ size: "A4", margin: 40, bufferPages: true, info: { Title: sm.title, Author: "Transmissão OBS" } });
-  res.setHeader("Content-Type", "application/pdf");
-  res.setHeader("Content-Disposition", `attachment; filename="${filename}"`);
-  doc.pipe(res);
-
-  const L = 40, R = doc.page.width - 40, CW = R - L;
-  const C = { ink: "#0f172a", mute: "#64748b", blue: "#2563eb", soft: "#eff6ff", line: "#e2e8f0", band: "#0f172a", yellow: "#eab308", red: "#dc2626", green: "#16a34a" };
-  const bottom = () => doc.page.height - 56;
-  const ensure = (h) => { if (doc.y + h > bottom()) doc.addPage(); };
-
-  // ---- cabeçalho ----
-  doc.rect(0, 0, doc.page.width, 150).fill(C.band);
-  doc.fillColor("#93c5fd").font("Helvetica-Bold").fontSize(10).text(sm.title.toUpperCase(), L, 26, { width: CW, align: "center", characterSpacing: 1 });
-  const cy = 50;
-  const sideW = 130, crestW = 62, scoreW = CW - 2 * (sideW + crestW);
-  const drawSide = (side, left) => {
-    const nx = left ? L + crestW : R - crestW - sideW;
-    const cx = left ? L : R - crestW;
-    if (o.crests) {
-      const buf = crestBuffer(sm[side].crest);
-      if (buf) {
-        // placa branca atrás do escudo: escudos escuros/transparentes somem no fundo azul-marinho e parecem "cortados"
-        const plate = crestW - 2;
-        try {
-          doc.roundedRect(cx, cy + 2, plate, plate, 10).fill("#ffffff");
-          doc.image(buf, cx + 6, cy + 8, { fit: [plate - 12, plate - 12], align: "center", valign: "center" });
-        } catch (_) { /* PNG que o PDF não lê: segue sem escudo */ }
-      }
-    }
-    doc.fillColor("#ffffff").font("Helvetica-Bold").fontSize(13);
-    const name = sm[side].name.toUpperCase();
-    const h = doc.heightOfString(name, { width: sideW - 8 });
-    doc.text(name, nx, cy + 32 - h / 2, { width: sideW - 8, align: left ? "right" : "left" });
-  };
-  drawSide("home", true);
-  drawSide("away", false);
-  doc.fillColor("#ffffff").font("Helvetica-Bold").fontSize(30).text(`${sm.score.home} × ${sm.score.away}`, L + crestW + sideW, cy + 14, { width: scoreW, align: "center", lineBreak: false });
-  const sub = [];
-  if (sm.pens) sub.push(`Pênaltis: ${sm.pens.home} × ${sm.pens.away}`);
-  if (sm.date) sub.push(sm.date);
-  if (sm.clockText) sub.push(sm.clockText);
-  doc.fillColor("#cbd5e1").font("Helvetica").fontSize(10).text(sub.join("   -   "), L, cy + 82, { width: CW, align: "center" });
-  doc.y = 170;
-
-  const section = (label) => {
-    ensure(60);
-    doc.moveDown(0.4);
-    const y = doc.y;
-    doc.fillColor(C.blue).font("Helvetica-Bold").fontSize(10).text(label.toUpperCase(), L, y, { characterSpacing: 1.4 });
-    doc.moveTo(L, doc.y + 3).lineTo(R, doc.y + 3).lineWidth(1.5).strokeColor("#bfdbfe").stroke();
-    doc.y += 10;
-  };
-  const fit = (txt, w, bold, size) => {
-    doc.font(bold ? "Helvetica-Bold" : "Helvetica").fontSize(size);
-    let t = String(txt);
-    if (doc.widthOfString(t) <= w) return t;
-    while (t.length > 1 && doc.widthOfString(t + "...") > w) t = t.slice(0, -1);
-    return t.trimEnd() + "...";
-  };
-  const row = (cols, opt = {}) => {
-    // cols: [{ t, w, bold, color, align }]
-    const h = opt.h || 17;
-    ensure(h + 2);
-    const y = doc.y;
-    if (opt.bg) doc.rect(L, y - 2, CW, h).fill(opt.bg);
-    let x = L + 4;
-    cols.forEach((c) => {
-      doc.fillColor(c.color || C.ink).font(c.bold ? "Helvetica-Bold" : "Helvetica").fontSize(opt.size || 10)
-        .text(fit(c.t, c.w - 6, c.bold, opt.size || 10), x, y + 1, { width: c.w - 4, align: c.align || "left", lineBreak: false });
-      x += c.w;
-    });
-    doc.y = y + h;
-    if (!opt.noLine) doc.moveTo(L, doc.y - 1).lineTo(R, doc.y - 1).lineWidth(0.5).strokeColor(C.line).stroke();
-  };
-
-  if (o.officials && sm.officials.length) {
-    section("Arbitragem");
-    sm.officials.forEach((x) => row([{ t: x.role, w: 110, bold: true, color: C.mute }, { t: x.name, w: CW - 170, bold: true }, { t: x.from, w: 60, color: C.mute, align: "right" }]));
-  }
-
-  if (o.stadium && sm.stadium) {
-    section("Estádio");
-    const sd = sm.stadium;
-    let buf = null;
-    if (sd.photoUrl) {
-      try {
-        const file = decodeURIComponent(sd.photoUrl.replace("/stadium/photos/", ""));
-        const pth = stadiumStore.photoPath(file);
-        if (pth) buf = fs.readFileSync(pth);
-      } catch (_) { buf = null; }
-    }
-    const PH_W = 190, PH_H = 125;
-    ensure(buf ? PH_H + 10 : 20 + sd.items.length * 17);
-    const y0 = doc.y;
-    let tx = L;
-    if (buf) {
-      try {
-        doc.save().roundedRect(L, y0, PH_W, PH_H, 8).clip();
-        doc.image(buf, L, y0, { cover: [PH_W, PH_H], align: "center", valign: "center" });
-        doc.restore();
-        tx = L + PH_W + 18;
-      } catch (_) { doc.restore(); }
-    }
-    let ty = y0;
-    if (sd.name) {
-      doc.fillColor(C.ink).font("Helvetica-Bold").fontSize(14).text(sd.name.toUpperCase(), tx, ty, { width: R - tx });
-      ty = doc.y;
-      if (sd.nickname) { doc.fillColor(C.mute).font("Helvetica").fontSize(10).text(sd.nickname, tx, ty, { width: R - tx }); ty = doc.y; }
-      ty += 6;
-    }
-    sd.items.forEach((x) => {
-      doc.fillColor(C.mute).font("Helvetica-Bold").fontSize(8).text(x.label.toUpperCase(), tx, ty, { width: 110, characterSpacing: 0.6, lineBreak: false });
-      doc.fillColor(C.ink).font("Helvetica").fontSize(10).text(x.value, tx + 118, ty - 1.5, { width: R - tx - 118, lineBreak: false, ellipsis: true });
-      ty += 16;
-    });
-    doc.y = Math.max(buf ? y0 + PH_H : y0, ty) + 6;
-  }
-
-  if (o.lineups) {
-    section("Escalações iniciais");
-    // v6.2 — as duas colunas descem JUNTAS, linha a linha, e a página vira quando falta espaço. (Na 6.1 a lista de
-    // reservas era desenhada em posições fixas: passando do fim da página, cada nome abria uma página nova.)
-    const half = (CW - 20) / 2;
-    const colsOf = (side) => {
-      const t = sm.lineup[side], list = [{ k: "title", t: t.team.toUpperCase(), h: 18 }];
-      t.starters.forEach((p) => list.push({ k: "starter", p, h: 15 }));
-      if (!t.starters.length) list.push({ k: "empty", h: 15 });
-      if (o.bench && t.bench.length) {
-        list.push({ k: "gap", h: 6 }, { k: "benchTitle", h: 13 });
-        t.bench.forEach((p) => list.push({ k: "bench", p, h: 13.5 }));
-      }
-      return list;
-    };
-    const A = colsOf("home"), B = colsOf("away");
-    const drawCell = (c, x, y) => {
-      if (!c) return;
-      if (c.k === "title") doc.fillColor(C.ink).font("Helvetica-Bold").fontSize(10.5).text(c.t, x, y, { width: half, lineBreak: false, ellipsis: true });
-      else if (c.k === "starter") {
-        doc.fillColor(C.mute).font("Helvetica-Bold").fontSize(9.5).text(String(c.p.number ?? ""), x, y, { width: 22, align: "right", lineBreak: false });
-        doc.fillColor(C.ink).font("Helvetica").fontSize(10).text(`${c.p.name}${c.p.captain ? "  (C)" : ""}`, x + 30, y, { width: half - 30, lineBreak: false, ellipsis: true });
-      } else if (c.k === "empty") doc.fillColor(C.mute).font("Helvetica").fontSize(10).text("(escalação não definida)", x, y, { width: half, lineBreak: false });
-      else if (c.k === "benchTitle") doc.fillColor(C.mute).font("Helvetica-Bold").fontSize(8.5).text("RESERVAS", x, y, { characterSpacing: 1, lineBreak: false });
-      else if (c.k === "bench") {
-        doc.fillColor(C.mute).font("Helvetica").fontSize(9).text(String(c.p.number ?? ""), x, y, { width: 22, align: "right", lineBreak: false });
-        doc.fillColor(C.ink).font("Helvetica").fontSize(9.5).text(`${c.p.name}${c.p.entered ? "  (entrou)" : ""}`, x + 30, y, { width: half - 30, lineBreak: false, ellipsis: true });
-      }
-    };
-    const n = Math.max(A.length, B.length);
-    let y = doc.y;
-    for (let i = 0; i < n; i++) {
-      const h = Math.max(A[i] ? A[i].h : 0, B[i] ? B[i].h : 0);
-      if (y + h > bottom()) { doc.addPage(); y = doc.y; }
-      drawCell(A[i], L, y);
-      drawCell(B[i], L + half + 20, y);
-      y += h;
-    }
-    doc.y = y + 4;
-  }
-
-  if (o.goals) {
-    section("Gols");
-    if (!sm.goals.length) row([{ t: "Sem gols.", w: CW, color: C.mute }], { noLine: true });
-    sm.goals.forEach((g) => {
-      const kind = g.kind === "penalty" ? "  (pênalti)" : g.kind === "own" ? "  (gol contra)" : "";
-      row([
-        { t: g.minute, w: 44, bold: true },
-        { t: g.team.toUpperCase(), w: 200, bold: true, color: g.annulled ? C.mute : C.ink },
-        { t: `${g.player}${kind}${g.annulled ? `   ANULADO${g.note ? ": " + g.note : ""}` : ""}`, w: CW - 44 - 200 - 70, color: g.annulled ? C.red : C.ink },
-        { t: g.score, w: 70, bold: true, align: "right", color: C.blue },
-      ], { h: 19, size: 10.5 });
-    });
-  }
-
-  if (o.cards) {
-    section("Cartões");
-    if (!sm.cards.length) row([{ t: "Sem cartões.", w: CW, color: C.mute }], { noLine: true });
-    sm.cards.forEach((c) => {
-      ensure(20);
-      doc.rect(L + 6, doc.y + 1, 9, 13).fill(c.type === "red" ? C.red : C.yellow);
-      row([{ t: "", w: 22 }, { t: c.minute, w: 44, bold: true }, { t: c.team.toUpperCase(), w: 200, bold: true }, { t: c.player, w: CW - 266 }], { h: 17 });
-    });
-  }
-
-  if (o.subs) {
-    section(`Substituições  ·  ${sm.home.name} ${sm.subCount.home}/5  ·  ${sm.away.name} ${sm.subCount.away}/5`);
-    if (!sm.subs.length) row([{ t: "Sem substituições.", w: CW, color: C.mute }], { noLine: true });
-    sm.subs.forEach((s) => {
-      if (s.break) {
-        row([{ t: s.break.toUpperCase(), w: CW, bold: true, color: C.blue, align: "center" }], { bg: C.soft, h: 17, size: 9, noLine: true });
-      } else {
-        row([
-          { t: s.minute, w: 44, bold: true },
-          { t: s.team.toUpperCase(), w: 150, bold: true },
-          { t: `sai  ${s.out.number ?? ""}  ${s.out.name}`, w: (CW - 194) / 2, color: C.red },
-          { t: `entra  ${s.in.number ?? ""}  ${s.in.name}`, w: (CW - 194) / 2, color: C.green },
-        ], { h: 18 });
-      }
-    });
-  }
-
-  // rodapé em todas as páginas (margem inferior zerada para o texto não abrir página nova)
-  const range = doc.bufferedPageRange();
-  for (let i = 0; i < range.count; i++) {
-    doc.switchToPage(range.start + i);
-    doc.page.margins.bottom = 0;
-    doc.fillColor(C.mute).font("Helvetica").fontSize(8).text(`Resumo gerado em ${fmtDate(sm.generatedAt)} — painel Transmissão OBS  ·  página ${i + 1} de ${range.count}`, L, doc.page.height - 34, { width: CW, align: "center", lineBreak: false });
-  }
-  doc.end();
-}
-
 function fileBase(sm) {
   const slug = (s) => String(s).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
   const d = new Date(sm.generatedAt);
@@ -444,4 +225,4 @@ function fileBase(sm) {
   return `resumo-${slug(sm.home.name) || "mandante"}-x-${slug(sm.away.name) || "visitante"}-${d.getFullYear()}${p2(d.getMonth() + 1)}${p2(d.getDate())}`;
 }
 
-module.exports = { buildSummary, toText, toPdf, parseOpts, fileBase };
+module.exports = { buildSummary, toText, parseOpts, fileBase };

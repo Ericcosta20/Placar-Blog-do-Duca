@@ -47,7 +47,7 @@ function saveNow() {
 }
 
 function broadcastState() { if (io) io.emit("state:sync", currentState); }
-function broadcastTeams() { if (io) io.emit("teams:sync", teamsStore.listTeams()); }
+function broadcastTeams() { if (io) io.emit("teams:sync", teamsStore.listTeamsPublic()); }
 /** Atalho: transmite o estado e agenda o salvamento. */
 function commit() {
   broadcastState();

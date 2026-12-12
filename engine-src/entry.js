@@ -1,5 +1,5 @@
 /**
- * MOTOR NO NAVEGADOR (Placar App 1.1)
+ * MOTOR NO NAVEGADOR (Placar App 2.0)
  * ---------------------------------------------------------------------------------------------
  * Na versão de computador existia um servidor (Node + Socket.IO). Aqui a MESMA lógica (pasta server/)
  * roda dentro da página do painel:
@@ -17,7 +17,7 @@
 // peças do Node que o código do servidor usa
 if (!window.setImmediate) window.setImmediate = (fn, ...a) => setTimeout(fn, 0, ...a);
 const fs = require("fs");
-const FX_EVENTS = ["art:replay", "placar:testGoal", "placar:testSub", "placar:testAdded", "penalty:testAlert", "others:goal"];
+const FX_EVENTS = ["art:replay", "placar:testGoal", "placar:testSub", "placar:testAdded", "penalty:testAlert", "others:goal", "others:ball", "eventos:testGoal"];
 const DATA = "/app/data";
 
 const db = window.PLACAR_DB;
@@ -178,7 +178,7 @@ function loadTeamsIntoFs(json) {
     return null;
   };
   function mergeConnections(local) {
-    const sources = { escalacao: 0, placar: 0, eventos: 0, linhaDoTempo: 0, penaltis: 0, fimDeJogo: 0, informativos: 0, classificacao: 0, patrocinadores: 0 };
+    const sources = { escalacao: 0, placar: 0, eventos: 0, linhaDoTempo: 0, penaltis: 0, fimDeJogo: 0, inicioDeJogo: 0, campo: 0, informativos: 0, classificacao: 0, patrocinadores: 0 };
     let arte = 0;
     Object.values(connections.presence).forEach((p) => { if (p && p.source) { sources[p.source] = (sources[p.source] || 0) + 1; arte++; } });
     return { ...local, arte, sources, total: (local.panel || 0) + (local.previews || 0) + arte };

@@ -5,7 +5,7 @@
  */
 const fs = require("fs");
 const path = require("path");
-const { getDefaultState, getDefaultMatchSide, getDefaultFinalCard } = require("./defaultState");
+const { getDefaultState, getDefaultMatchSide, getDefaultFinalCard, getDefaultStartCard, getDefaultFieldCard } = require("./defaultState");
 const informativos = require("./informativos");
 const stadium = require("./stadium");
 const teamsStore = require("./teamsStore");
@@ -44,7 +44,8 @@ function mergeCustomization(defaults, sc) {
     linhaDoTempo: { ...defaults.linhaDoTempo, ...(sc.linhaDoTempo || {}) },
     penaltis: { ...defaults.penaltis, ...(sc.penaltis || {}) },
     fimDeJogo: { ...defaults.fimDeJogo, ...(sc.fimDeJogo || {}) },
-    audio: { ...defaults.audio, ...(sc.audio || {}) },
+    inicioDeJogo: { ...defaults.inicioDeJogo, ...(sc.inicioDeJogo || {}) },
+    campo: { ...defaults.campo, ...(sc.campo || {}) },
     classificacao: { ...defaults.classificacao, ...(sc.classificacao || {}) },
     outrosJogos: { ...defaults.outrosJogos, ...(sc.outrosJogos || {}) },
     arbitragem: { ...defaults.arbitragem, ...(sc.arbitragem || {}) },
@@ -85,6 +86,8 @@ function mergeWithDefaults(saved) {
       statusLabel: ["intervalo", "fim"].includes(savedMatch.statusLabel) ? savedMatch.statusLabel : null,
       shootout: shootout.normalize(savedMatch.shootout),
       finalCard: { ...getDefaultFinalCard(), visible: !!(savedMatch.finalCard && savedMatch.finalCard.visible) },
+      startCard: { ...getDefaultStartCard(), visible: !!(savedMatch.startCard && savedMatch.startCard.visible) },
+      fieldCard: { ...getDefaultFieldCard(), ...(savedMatch.fieldCard || {}), side: savedMatch.fieldCard && savedMatch.fieldCard.side === "away" ? "away" : "home" },
     },
     customization: {
       ...defaults.customization,
@@ -95,7 +98,8 @@ function mergeWithDefaults(saved) {
       linhaDoTempo: { ...defaults.customization.linhaDoTempo, ...(sc.linhaDoTempo || {}) },
       penaltis: { ...defaults.customization.penaltis, ...(sc.penaltis || {}) },
       fimDeJogo: { ...defaults.customization.fimDeJogo, ...(sc.fimDeJogo || {}) },
-      audio: { ...defaults.customization.audio, ...(sc.audio || {}) },
+      inicioDeJogo: { ...defaults.customization.inicioDeJogo, ...(sc.inicioDeJogo || {}) },
+      campo: { ...defaults.customization.campo, ...(sc.campo || {}) },
       classificacao: { ...defaults.customization.classificacao, ...(sc.classificacao || {}) },
       outrosJogos: { ...defaults.customization.outrosJogos, ...(sc.outrosJogos || {}) },
       arbitragem: { ...defaults.customization.arbitragem, ...(sc.arbitragem || {}) },

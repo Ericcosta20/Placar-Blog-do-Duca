@@ -3,19 +3,20 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Placar App 1.1 — Painel de Controle</title>
+<title>Placar App 2.0 — Painel de Controle</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&family=Oswald:wght@400;500;600;700&family=Anton&family=Roboto+Condensed:wght@400;600;700&family=League+Gothic&family=Bebas+Neue&display=swap" rel="stylesheet">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="css/panel/base.css?v=1.1.0">
-<link rel="stylesheet" href="css/panel/layout.css?v=1.1.0">
-<link rel="stylesheet" href="css/panel/components.css?v=1.1.0">
-<link rel="stylesheet" href="css/panel/pages.css?v=1.1.0">
+<link rel="stylesheet" href="css/panel/base.css?v=2.0.0">
+<link rel="stylesheet" href="css/panel/layout.css?v=2.0.0">
+<link rel="stylesheet" href="css/panel/components.css?v=2.0.0">
+<link rel="stylesheet" href="css/panel/pages.css?v=2.0.0">
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="js/firebase-config.js"></script>
+<script src="js/photo-store.js?v=2.0.0"></script>
 </head>
 <body>
 
@@ -104,7 +105,7 @@
       <div class="brand-mark"><svg class="ico"><use href="#i-live"/></svg></div>
       <div class="brand-text">
         <strong>Transmissão <em>OBS</em></strong>
-        <span class="brand-version">Placar 1.1</span>
+        <span class="brand-version">Placar 2.0</span>
       </div>
     </div>
 
@@ -115,7 +116,7 @@
       <button class="nav-btn" data-page="partida"><svg class="ico"><use href="#i-match"/></svg><span>Partida</span></button>
       <button class="nav-btn" data-page="classificacao" title="Tabela de classificação"><svg class="ico"><use href="#i-table"/></svg><span>Classificação</span></button>
       <button class="nav-btn" data-page="penaltis" title="Disputa de pênaltis"><svg class="ico"><use href="#i-penalty"/></svg><span>Pênaltis</span></button>
-      <button class="nav-btn" data-page="resumo" title="Resumo da partida em PDF ou TXT"><svg class="ico"><use href="#i-doc"/></svg><span>Resumo</span></button>
+      <button class="nav-btn" data-page="resumo" title="Resumo da partida em texto (TXT)"><svg class="ico"><use href="#i-doc"/></svg><span>Resumo</span></button>
       <button class="nav-btn" data-page="patrocinadores" title="Logos dos patrocinadores em loop"><svg class="ico"><use href="#i-sponsor"/></svg><span>Patrocinadores</span></button>
       <button class="nav-btn" data-page="arte"><svg class="ico"><use href="#i-art"/></svg><span>Arte</span></button>
       <button class="nav-btn" data-page="banco"><svg class="ico"><use href="#i-db"/></svg><span>Banco de Dados</span></button>
@@ -202,7 +203,7 @@
           <aside class="card team-list-card">
             <div class="search"><svg class="ico"><use href="#i-search"/></svg><input type="search" id="teamSearch" placeholder="Buscar time…"></div>
             <button class="btn btn-primary btn-block" id="newTeamBtn"><svg class="ico"><use href="#i-plus"/></svg>Novo time</button>
-            <button class="btn btn-sm btn-block" id="optCrestsBtn" hidden title="Escudos muito grandes deixam o painel, o OBS e o PDF lentos">Reduzir escudos pesados</button>
+            <button class="btn btn-sm btn-block" id="optCrestsBtn" hidden title="Escudos muito grandes deixam o painel e as artes lentos">Reduzir escudos pesados</button>
             <div class="team-list" id="teamList"></div>
           </aside>
 
@@ -255,7 +256,7 @@
                 <button type="button" class="btn" id="playerCancel" hidden>Cancelar</button>
               </form>
               <div class="table-wrap">
-                <table class="table" id="playersTable"><thead><tr><th class="t-num">Nº</th><th>Nome</th><th>Posição</th><th>Obs.</th><th class="t-act"></th></tr></thead><tbody id="playersTableBody"></tbody></table>
+                <table class="table" id="playersTable"><thead><tr><th class="t-num">Nº</th><th>Nome</th><th>Posição</th><th>Obs.</th><th class="t-photo">Foto</th><th class="t-act"></th></tr></thead><tbody id="playersTableBody"></tbody></table>
                 <p class="empty" id="playersEmptyMsg">Nenhum jogador ainda. Adicione o primeiro acima.</p>
               </div>
             </div>
@@ -313,6 +314,27 @@
             </div>
           </div>
         </div>
+
+        <!-- v7.0 — CAMPO TÁTICO: escolha a formação e arraste (ou toque) os titulares para as vagas -->
+        <div class="card" id="fieldCard7">
+          <div class="card-head"><h2>Campo tático</h2><span class="badge" id="fcBadge">—</span></div>
+          <p class="muted small">Escolha a formação e coloque cada titular na sua vaga: <b>arraste</b> o jogador, ou <b>toque</b> nele e depois na vaga. Fonte do OBS: <code>/arte/campo</code> (um time por vez, com o técnico).</p>
+          <div class="fc-top">
+            <div class="seg" id="fcSide" role="group" aria-label="Time"><button data-side="home">Mandante</button><button data-side="away">Visitante</button></div>
+            <div class="field fc-form"><label for="fcFormation">Formação</label><select id="fcFormation"></select></div>
+            <button class="btn btn-sm" id="fcAuto" title="Coloca os titulares nas vagas, na ordem da escalação (o primeiro é o goleiro)">Distribuir na ordem</button>
+            <button class="btn btn-sm" id="fcClear">Limpar vagas</button>
+          </div>
+          <div class="fc-wrap">
+            <div class="fc-pitch" id="fcPitch"></div>
+            <div class="fc-tray" id="fcTray"></div>
+          </div>
+          <div class="row-gap fc-obs">
+            <button class="btn btn-lg" id="fcShowBtn"><svg class="ico"><use href="#i-eye"/></svg><span>Mostrar campo no OBS</span></button>
+            <label class="switch" for="fcBench"><input type="checkbox" id="fcBench"><i></i><span class="switch-text"><b>Reservas ao lado</b><small>Mostra o banco ao lado do campo</small></span></label>
+            <span class="live-pill" id="fcLive" hidden><i></i> NO AR</span>
+          </div>
+        </div>
       </section>
 
       <!-- ================= PARTIDA ================= -->
@@ -348,7 +370,17 @@
 
             <div class="card" id="onAirCard" data-block="noar">
               <div class="card-head"><h2>No ar</h2></div>
-              <div class="field"><label>Placar no ar</label>
+              <div class="field"><label>Modelo do placar</label>
+                <div class="seg" id="layoutSeg" role="group" aria-label="Modelo do placar">
+                  <button data-layout="classico">Clássico</button><button data-layout="fino">Placar 1</button><button data-layout="tv">Placar 2</button><button data-layout="lateral">Placar 3</button>
+                </div>
+                <small class="field-hint"><b>Clássico:</b> o placar grande de sempre. <b>Placar 1:</b> fininho, só siglas e relógio. <b>Placar 2:</b> estilo TV com escudos e o tempo ao lado. <b>Placar 3:</b> bloco de canto, times empilhados. A troca é na hora.</small></div>
+              <div class="field" id="altSizeField" hidden><label>Placar 1 — tamanho</label>
+                <div class="seg" id="altSizeSeg" role="group" aria-label="Tamanho do Placar 1">
+                  <button data-alt="0">Fino</button><button data-alt="1">Aumentado</button>
+                </div>
+                <small class="field-hint"><b>Fino:</b> só siglas e relógio. <b>Aumentado:</b> nomes inteiros, campeonato e período.</small></div>
+              <div class="field" id="compactField"><label>Placar no ar (Clássico)</label>
                 <div class="seg" id="compactSeg" role="group" aria-label="Tamanho do placar">
                   <button data-compact="0">Completo</button><button data-compact="1">Compacto</button>
                 </div>
@@ -357,6 +389,8 @@
                 <span class="switch-text"><b>Reservas do mandante</b><small>Os titulares deslizam e os reservas ocupam o lugar</small></span></label>
               <label class="switch" for="benchOnAirAway2"><input type="checkbox" id="benchOnAirAway2" data-path="modules.reservasAway" data-type="check"><i></i>
                 <span class="switch-text"><b>Reservas do visitante</b><small>Os titulares deslizam e os reservas ocupam o lugar</small></span></label>
+              <label class="switch" for="startCardVisible"><input type="checkbox" id="startCardVisible"><i></i>
+                <span class="switch-text"><b>Cartão de início de jogo</b><small>Times, local, data, horário e informações — fonte <code>/arte/inicio-de-jogo</code></small></span></label>
               <label class="switch" for="finalCardVisible"><input type="checkbox" id="finalCardVisible"><i></i>
                 <span class="switch-text"><b>Cartão de fim de jogo</b><small>Placar final + quem fez os gols — fonte <code>/arte/fim-de-jogo</code></small></span></label>
             </div>
@@ -400,6 +434,7 @@
                 <button class="ev-btn ev-yellow" data-event="yellow"><svg class="ico"><use href="#i-yellow"/></svg><span>Cartão amarelo</span></button>
                 <button class="ev-btn ev-red" data-event="red"><svg class="ico"><use href="#i-red"/></svg><span>Cartão vermelho</span></button>
                 <button class="ev-btn ev-sub" data-event="sub"><svg class="ico"><use href="#i-sub"/></svg><span>Substituição</span></button>
+                <button class="ev-btn ev-ball" id="ballEvBtn" title="Mostra a bolinha no ar avisando que saiu gol em outro jogo. Depois escolha o jogo em Outros jogos."><svg class="ico"><use href="#i-goal"/></svg><span>Gol em outro jogo</span></button>
                 <button class="ev-btn ev-annul" id="annulBtn" title="Tira o gol do placar e avisa GOL ANULADO no ar"><svg class="ico"><use href="#i-flag"/></svg><span>Gol anulado</span></button>
               </div>
             </div>
@@ -408,6 +443,11 @@
               <div class="others-top">
                 <button class="btn btn-lg others-show" id="othersShowBtn" aria-pressed="false"><svg class="ico"><use href="#i-eye"/></svg><span>Mostrar jogos no ar</span></button>
                 <span class="live-pill" id="othersLivePill" hidden><i></i> NO AR</span>
+              </div>
+              <div class="others-ball" id="othersBall">
+                <button class="btn btn-sm btn-primary" id="ballQuickBtn" title="Bolinha rolando no ar, na hora. Depois toque no jogo que teve gol."><svg class="ico"><use href="#i-goal"/></svg>Bolinha: teve gol!</button>
+                <span class="muted small" id="ballHint">Aperte a bolinha na hora e depois toque no jogo e no time que marcou.</span>
+                <label class="og-air" title="Ao avisar o gol, soma 1 no placar daquele jogo (deixe desligado se você já usou o +)"><input type="checkbox" id="ballAddScore"><i></i><span>Somar +1 ao avisar</span></label>
               </div>
               <div class="others-list" id="othersList"></div>
               <p class="empty" id="othersEmpty">Nenhum jogo cadastrado. Clique em “Adicionar jogo” quando houver outro jogo acontecendo.</p>
@@ -431,21 +471,18 @@
               </details>
             </div>
             <div class="card" data-block="estadio" id="stadiumCard">
-              <div class="card-head"><h2>Estádio</h2><span class="live-pill" id="stadiumLivePill" hidden><i></i> NO AR</span></div>
+              <div class="card-head"><h2 data-sd-label>Estádio</h2><span class="live-pill" id="stadiumLivePill" hidden><i></i> NO AR</span></div>
               <div class="btn-row tight">
-                <button class="btn btn-lg" id="stadiumShowBtn" aria-pressed="false"><svg class="ico"><use href="#i-eye"/></svg><span>Mostrar estádio</span></button>
+                <button class="btn btn-lg" id="stadiumShowBtn" aria-pressed="false"><svg class="ico"><use href="#i-eye"/></svg><span>Mostrar no ar</span></button>
               </div>
+              <div class="field sd-name-field"><label for="sd_label">Como chamar este local <small>(vale no painel e nas artes)</small></label>
+                <div class="sd-chips" id="sdChips"><button type="button" data-lb="Estádio">Estádio</button><button type="button" data-lb="Campo">Campo</button><button type="button" data-lb="Quadra">Quadra</button><button type="button" data-lb="Ginásio">Ginásio</button><button type="button" data-lb="Arena">Arena</button></div>
+                <input type="text" id="sd_label" data-f="label" maxlength="20" placeholder="Ou escreva o seu: Estádio" autocomplete="off"></div>
               <p class="muted small" id="stadiumHint">Tudo é opcional: só o que você preencher aparece no ar e no resumo.</p>
-              <div class="stadium-photos" id="stadiumPhotos"></div>
-              <div class="btn-row tight">
-                <button class="btn btn-sm" id="stadiumAddPhoto"><svg class="ico"><use href="#i-image"/></svg>Adicionar fotos</button>
-                <span class="muted small" id="stadiumPhotoInfo"></span>
-                <input type="file" id="stadiumFile" accept="image/*" multiple hidden>
-              </div>
               <details class="officials-details" id="stadiumDetails" open>
-                <summary>Dados do estádio</summary>
+                <summary>Dados do local</summary>
                 <div class="officials-grid" id="stadiumGrid"></div>
-                <div class="btn-row tight"><button class="btn btn-sm btn-danger-ghost" id="stadiumClearBtn"><svg class="ico"><use href="#i-trash"/></svg>Limpar dados e fotos</button></div>
+                <div class="btn-row tight"><button class="btn btn-sm btn-danger-ghost" id="stadiumClearBtn"><svg class="ico"><use href="#i-trash"/></svg>Limpar dados</button></div>
               </details>
             </div>
             <div class="card grow-card" data-block="historico">
@@ -540,11 +577,10 @@
               <label class="check-line"><input type="checkbox" data-sum="subs" checked> Substituições (com o intervalo)</label>
               <label class="check-line"><input type="checkbox" data-sum="officials" checked> Arbitragem</label>
               <label class="check-line"><input type="checkbox" data-sum="crests" checked> Escudos</label>
-              <label class="check-line"><input type="checkbox" data-sum="stadium" checked> Estádio (dados e foto de capa)</label>
+              <label class="check-line"><input type="checkbox" data-sum="stadium" checked> <span data-sd-label>Estádio</span> (dados)</label>
             </div>
             <div class="btn-row">
-              <a class="btn btn-primary btn-lg" id="sumPdfBtn" href="#"><svg class="ico"><use href="#i-download"/></svg>Imprimir / salvar PDF</a>
-              <a class="btn btn-lg" id="sumTxtBtn" href="#" download><svg class="ico"><use href="#i-download"/></svg>Baixar TXT</a>
+              <a class="btn btn-primary btn-lg" id="sumTxtBtn" href="#" download><svg class="ico"><use href="#i-download"/></svg>Baixar TXT</a>
               <button class="btn btn-lg" id="sumCopyBtn"><svg class="ico"><use href="#i-copy"/></svg>Copiar texto</button>
             </div>
             <p class="muted small">O resumo usa o que está na partida agora. <b>Não precisa encerrar a partida</b>: dá para baixar durante o jogo (parcial) ou no fim. Para o intervalo aparecer separado, clique em <b>Intervalo</b> (Partida → Relógio) antes de lançar as substituições feitas nele.</p>
@@ -681,6 +717,10 @@
               <div class="field"><label for="metaCompetition">Campeonato <small>(aparece no placar)</small></label><input type="text" id="metaCompetition" data-path="meta.competition" placeholder="Ex: Copa Cândido Sales 2026"></div>
               <div class="field"><label for="metaRound">Rodada / fase</label><input type="text" id="metaRound" data-path="meta.round" placeholder="Ex: Semifinal"></div>
               <div class="field span-2"><label for="metaMatchDate">Data da partida</label><input type="text" id="metaMatchDate" data-path="meta.matchDate" placeholder="Ex: 29/07/2026"></div>
+              <div class="field"><label for="metaKickoff">Horário <small>(cartão de início de jogo)</small></label><input type="text" id="metaKickoff" data-path="meta.kickoff" placeholder="Ex: 19h30"></div>
+              <div class="field span-2"><label for="metaStartInfo1">Informações extras <small>(cartão de início de jogo — opcionais)</small></label><input type="text" id="metaStartInfo1" data-path="meta.startInfo1" placeholder="Ex: Transmissão ao vivo — Blog do Duca">
+                <input type="text" id="metaStartInfo2" data-path="meta.startInfo2" placeholder="Linha 2 (opcional)" style="margin-top:6px">
+                <input type="text" id="metaStartInfo3" data-path="meta.startInfo3" placeholder="Linha 3 (opcional)" style="margin-top:6px"></div>
             </div>
           </div>
           <div class="card">
@@ -695,7 +735,7 @@
         </div>
         <div class="card">
           <div class="card-head"><h2>Sobre esta versão</h2></div>
-          <p class="muted"><b>Placar App 1.1</b> — login simples para o painel (as artes continuam abertas, sem senha) e módulo <b>Patrocinadores</b>: galeria de logos, playlist em loop com tempos, bloco vazio, rascunho que só vai ao ar no botão “Atualizar no ar”, pausar, pular e reiniciar. <b>Placar App 1.0</b> — versão sem servidor (GitHub Pages + Firebase), baseada na escalação 6.2. <b>Versão 6.2</b> — otimização e correções: estilos de entrada e saída da classificação, dos outros jogos, da arbitragem, do VAR e do estádio voltaram a funcionar (e os mais exagerados foram trocados por versões mais simples); barra de seções do topo que desliza; resumo em PDF sem páginas sobrando e com escudos de qualquer tamanho (a imagem é reduzida ao anexar e arquivos que não sejam imagem são recusados); <b>Módulos visíveis</b> com todos os liga e desliga num só lugar; linha do tempo com até 50 itens. <b>Versão 6.1</b> — a classificação ganhou fonte própria no ar (<code>/arte/classificacao</code>) e os informativos ficaram em <code>/arte/informativos</code>; escudos ligados aos times de forma automática (e escolha manual na tabela) na classificação e em outros jogos; escudos do resumo em PDF sem corte; novos estilos de entrada e saída para classificação, outros jogos, arbitragem, VAR, fim de jogo e pênaltis; bloco Estádio (fotos em slide e ficha) na Partida e no resumo; aviso estiloso a cada cobrança de pênalti; desfazer e refazer valendo para o painel inteiro. <b>Versão 6.0</b> — classificação dos times (compacto e completo, com faixas e projeção ao vivo), outros jogos acontecendo ao mesmo tempo, arbitragem e árbitros de vídeo, resumo da partida em PDF/TXT, lista de desfazer e refazer e contador de 5 substituições. <b>Versão 5.2</b> — gol abre o placar completo e ele fica; aba Áudio com sons automáticos (gol, substituição, cartões, gol anulado), botões de soundpad na Partida e saída própria de áudio para o OBS (<code>/arte/audio</code>); blocos da Partida arrastáveis. <b>Versão 5.1</b> — reservas no lugar dos titulares (um botão por time, com lista que sobe em páginas), ícone de substituição na escalação, acréscimo em destaque no placar, “Ajustar tempo” com máscara mm:ss e correção do placar compacto → completo. <b>Versão 5.0</b> — escalação com reservas, substituição bem visível (faixa SAI → ENTRA), marcações ajustáveis, jogador expulso escurecido e nome do artilheiro piscando; placar com modo compacto (só a sigla), escudo grande, cartões acumulando e aviso de substituição; entrada e saída animadas; cartão de fim de jogo; gol anulado; desfazer geral; visuais salvos; painel pensado para celular e tablet. As Browser Sources anteriores continuam nos mesmos endereços. Veja o <code>README.md</code> para o histórico completo.</p>
+          <p class="muted"><b>Placar App 2.0</b> — traz as novidades da escalação 7.0 a 7.2: modelos de placar Fino, TV e Lateral, cartão de início de jogo, bolinha de gol em outros jogos, campo tático (campo e futsal) e <b>foto do jogador no gol</b>. O nome “Estádio” agora pode ser trocado (Campo, Quadra…). Áudio e PDF foram removidos para o app ficar leve. <b>Placar App 1.1</b> — login e Patrocinadores.</p>
         </div>
       </section>
 
@@ -721,12 +761,14 @@
         <button data-preview="/arte/eventos">Eventos</button>
         <button data-preview="/arte/linha-do-tempo">Linha do tempo</button>
         <button data-preview="/arte/penaltis?demo=1">Pênaltis</button>
+        <button data-preview="/arte/inicio-de-jogo?demo=1">Início de jogo</button>
+        <button data-preview="/arte/campo?demo=1">Campo tático</button>
         <button data-preview="/arte/fim-de-jogo?demo=1">Fim de jogo</button>
         <button data-preview="/arte/classificacao?demo=standings">Classificação</button>
         <button data-preview="/arte/informativos?demo=others">Outros jogos</button>
         <button data-preview="/arte/informativos?demo=ref">Arbitragem</button>
         <button data-preview="/arte/informativos?demo=var">VAR</button>
-        <button data-preview="/arte/informativos?demo=stadium">Estádio</button>
+        <button data-preview="/arte/informativos?demo=stadium" data-sd-label>Estádio</button>
       </div>
       <div class="stage" id="stage" data-bg="campo"><div class="stage-inner" id="stageInner"></div></div>
       <div class="dock-foot">
@@ -791,32 +833,53 @@
   </div>
 </div>
 
+<!-- v7.2 — foto do jogador (Times): enquadramento padrão 4:5 -->
+<div class="modal-overlay" id="photoModalOverlay">
+  <div class="modal modal-photo" role="dialog" aria-modal="true" aria-labelledby="photoModalTitle">
+    <div class="modal-head"><span class="modal-icon"><svg class="ico"><use href="#i-image"/></svg></span><h3 id="photoModalTitle">Foto do jogador</h3></div>
+    <div class="ph-grid">
+      <div class="ph-frame" id="phFrame"><div class="ph-bg" id="phBg"></div><img id="phImg" alt="" hidden><span class="ph-empty" id="phEmpty">Sem foto</span></div>
+      <div class="ph-controls">
+        <label class="btn btn-primary ph-pick"><svg class="ico"><use href="#i-upload"/></svg><span id="phPickText">Escolher foto…</span><input type="file" id="phFile" accept="image/png,image/jpeg,image/webp" hidden></label>
+        <p class="muted small" id="phInfo">PNG sem fundo é o ideal. JPG ou foto com fundo também funcionam. Qualquer formato (larga, quadrada, vertical) é ajustado ao quadro 4:5 do OBS.</p>
+        <label class="switch" for="phCutout"><input type="checkbox" id="phCutout"><i></i><span class="switch-text"><b>Foto recortada (sem fundo)</b><small>Ligado: o fundo do quadro vem de Arte → Eventos animados. Desligado: a foto aparece como está</small></span></label>
+        <div class="ctl"><label for="phZoom"><span>Zoom</span><output id="phZoomV"></output></label><input type="range" id="phZoom" min="100" max="300" step="5"></div>
+        <div class="ctl"><label for="phX"><span>Posição horizontal</span><output id="phXV"></output></label><input type="range" id="phX" min="0" max="100" step="1"></div>
+        <div class="ctl"><label for="phY"><span>Posição vertical</span><output id="phYV"></output></label><input type="range" id="phY" min="0" max="100" step="1"></div>
+      </div>
+    </div>
+    <div class="modal-actions"><button class="btn btn-danger" id="phRemove">Remover foto</button><button class="btn btn-primary" id="phDone">Concluir</button></div>
+  </div>
+</div>
+
 <div class="toasts" id="toasts" aria-live="polite"></div>
 
-<script src="js/login.js?v=1.1.0"></script>
-<script src="js/engine.js?v=1.1.0"></script>
-<script src="js/panel/core.js?v=1.1.0"></script>
-<script src="js/panel/palettes.js?v=1.1.0"></script>
-<script src="js/panel/schema.js?v=1.1.0"></script>
-<script src="js/panel/shell.js?v=1.1.0"></script>
-<script src="js/panel/dashboard.js?v=1.1.0"></script>
-<script src="js/panel/times.js?v=1.1.0"></script>
-<script src="js/panel/escalacao.js?v=1.1.0"></script>
-<script src="js/standings-core.js?v=1.1.0"></script>
-<script src="js/panel/partida.js?v=1.1.0"></script>
-<script src="js/panel/informativos.js?v=1.1.0"></script>
-<script src="js/panel/estadio.js?v=1.1.0"></script>
-<script src="js/panel/classificacao.js?v=1.1.0"></script>
-<script src="js/panel/resumo.js?v=1.1.0"></script>
-<script src="js/panel/penaltis.js?v=1.1.0"></script>
-<script src="js/panel/modulos.js?v=1.1.0"></script>
-<script src="js/panel/arte.js?v=1.1.0"></script>
-<script src="js/panel/blocks.js?v=1.1.0"></script>
-<script src="js/sponsors-core.js?v=1.1.0"></script>
-<script src="js/panel/patrocinadores.js?v=1.1.0"></script>
-<script src="js/panel/banco.js?v=1.1.0"></script>
-<script src="js/panel/config.js?v=1.1.0"></script>
-<script src="js/panel/guia.js?v=1.1.0"></script>
-<script src="js/panel/main.js?v=1.1.0"></script>
+<script src="js/login.js?v=2.0.0"></script>
+<script src="js/engine.js?v=2.0.0"></script>
+<script src="js/panel/core.js?v=2.0.0"></script>
+<script src="js/panel/palettes.js?v=2.0.0"></script>
+<script src="js/panel/schema.js?v=2.0.0"></script>
+<script src="js/panel/shell.js?v=2.0.0"></script>
+<script src="js/panel/dashboard.js?v=2.0.0"></script>
+<script src="js/panel/times.js?v=2.0.0"></script>
+<script src="js/formations.js?v=2.0.0"></script>
+<script src="js/panel/escalacao.js?v=2.0.0"></script>
+<script src="js/panel/campo.js?v=2.0.0"></script>
+<script src="js/standings-core.js?v=2.0.0"></script>
+<script src="js/panel/partida.js?v=2.0.0"></script>
+<script src="js/panel/informativos.js?v=2.0.0"></script>
+<script src="js/panel/estadio.js?v=2.0.0"></script>
+<script src="js/panel/classificacao.js?v=2.0.0"></script>
+<script src="js/panel/resumo.js?v=2.0.0"></script>
+<script src="js/panel/penaltis.js?v=2.0.0"></script>
+<script src="js/panel/modulos.js?v=2.0.0"></script>
+<script src="js/panel/arte.js?v=2.0.0"></script>
+<script src="js/panel/blocks.js?v=2.0.0"></script>
+<script src="js/sponsors-core.js?v=2.0.0"></script>
+<script src="js/panel/patrocinadores.js?v=2.0.0"></script>
+<script src="js/panel/banco.js?v=2.0.0"></script>
+<script src="js/panel/config.js?v=2.0.0"></script>
+<script src="js/panel/guia.js?v=2.0.0"></script>
+<script src="js/panel/main.js?v=2.0.0"></script>
 </body>
 </html>

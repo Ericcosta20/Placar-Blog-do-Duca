@@ -1,10 +1,9 @@
-# Placar App 1.1
+# Placar App 2.0
 
-Placar, relógio, escalação, eventos, linha do tempo, pênaltis, classificação e fim de jogo para transmissões — **sem servidor**.
-É o mesmo painel e as mesmas artes do app de escalação (v6.2), só que em páginas estáticas que rodam no **GitHub Pages**
-e conversam em tempo real pelo **Firebase Realtime Database**. Visual, botões e animações são os mesmos.
+Placar, relógio, escalação, eventos, linha do tempo, pênaltis, classificação, fim de jogo e mais — **sem servidor**.
+Painel e artes rodam em páginas estáticas no **GitHub Pages** e conversam em tempo real pelo **Firebase Realtime Database**.
 
-**Versão atual: 1.1.0** (baseada no código da escalação v6.2). Novidades da 1.1: **login** no painel e módulo **Patrocinadores**.
+**Versão atual: 2.0.0.** Traz para cá as novidades da escalação 7.0 a 7.2 (placares Fino/TV/Lateral, início de jogo, bolinha de gol em outros jogos, campo tático, **foto do jogador no gol**), deixa o **nome do local** livre (Estádio, Campo, Quadra…) e **remove áudio e PDF** para o app ficar leve.
 
 ## Como funciona
 
@@ -52,6 +51,8 @@ Relativos ao painel (veja também Dashboard → artes):
 | Fim de jogo | `…/arte/fim-de-jogo/` |
 | Classificação | `…/arte/classificacao/` |
 | Informativos | `…/arte/informativos/` |
+| Início de jogo | `…/arte/inicio-de-jogo/` |
+| Campo tático | `…/arte/campo/` |
 | Patrocinadores | `…/arte/patrocinadores/` |
 
 No aplicativo de transmissão, adicione cada uma como **página da web / navegador** com fundo transparente, 1920×1080.
@@ -59,6 +60,14 @@ No aplicativo de transmissão, adicione cada uma como **página da web / navegad
 
 ### Mais de um jogo ao mesmo tempo (salas)
 Abra o painel e as artes com `?sala=quadra2` no final (ex.: `…/arte/placar/?sala=quadra2`). Cada sala é um placar separado (`placar_quadra2` no banco). Sem `?sala`, usa `placar`.
+
+## Novidades da 2.0
+- **Placares novos** (Arte → Placar → Modelo): Clássico, Fino, TV e Lateral. **Início de jogo** (`…/arte/inicio-de-jogo/`), **Campo tático** (`…/arte/campo/`, formação de campo e futsal, escolhida na aba Escalação) e **bolinha de gol** nos Outros jogos.
+- **Foto do jogador no gol**: *Times* → abra o time → botão **Foto** na linha do jogador. A imagem é reduzida no próprio navegador (até 720 × 900 px, ~400 KB; WebP/PNG se for recortada, JPG se tiver fundo) e guardada em Base64 no Firebase (`placar/photos`). Ajuste **zoom e posição** para o rosto caber no quadro 4:5 (fotos largas ou quadradas seguem o mesmo padrão).
+  Em **Arte → Eventos → Gol com foto do jogador**: liga/desliga (desligado, ou jogador sem foto, mostra o cartão de gol de sempre), posição, entrada, tempo, tamanho e o que aparece (time, escudo, número, minuto). Em **Fundo da foto**: degradê das cores do time, cor lisa ou imagem sua (para fotos recortadas; foto com fundo usa o próprio fundo). Botões de teste na mesma seção.
+  Dica de foto: busto, rosto centrado, ~800 × 1000 px, PNG sem fundo ou JPG.
+- **Nome do local**: na aba *Partida*, bloco do local, escolha **Estádio, Campo, Quadra, Ginásio, Arena** ou escreva o seu. Vale no painel, na arte de informativos e no resumo.
+- **Removido**: sons/áudio, soundpad e a fonte de áudio; PDF/impressão do resumo (o resumo continua em **TXT**).
 
 ## Login (1.1)
 - Ao abrir o painel (`index.html`) aparece a tela **Entrar** (E-mail e Senha). Sem login o painel fica oculto e o motor nem inicia.
@@ -74,27 +83,34 @@ Aba **Patrocinadores** no painel e arte em `…/arte/patrocinadores/` (fundo tra
 - Como funciona: a posição na playlist é calculada a partir de *rodando/pausado + horário de início + deslocamento* (hora do servidor), então todas as artes abertas mostram o mesmo bloco ao mesmo tempo e nada pisca ao recarregar.
 - Nós no banco: `placar/sponsors/{meta,images,draft,live,ctl}`.
 
+## Fotos: como funciona e o que custa
+- O cadastro do time guarda só o enquadramento; a imagem fica em `placar/photos/<time>__<jogador>`. A arte do gol baixa só as fotos dos dois times da partida (uma de cada vez, com cache no aparelho) e a foto de quem marcou aparece quando chega — se não vier, mostra o cartão de gol normal.
+- Sem Firebase Storage (exige plano pago). Tudo cabe no plano gratuito para dois times com foto; dezenas de times com foto vão pesar na cota.
+- **Backup:** *Banco de Dados → Baixar banco de dados* leva as fotos junto (mesmo formato da escalação 7.2); importar devolve as fotos ao Firebase. Fotos importadas de backups grandes são reduzidas e enviadas uma a uma (pode levar um tempo).
+- Qualquer pessoa com o endereço da arte consegue ler as imagens (leitura pública, como o resto dos dados).
+
 ## Trazer os dados da versão de computador
 **Banco de Dados** → arraste o `.zip` do app antigo, a pasta `data` ou o backup `.json` (Banco de Dados → Baixar banco de dados, na versão antiga). Escolha o que importar (times, partida, aparência, classificação…) e confirme. Escudos muito grandes são reduzidos a 512 px.
 
 ## O que mudou em relação à versão de computador
-- **Funciona igual:** placar, relógio, escalação, reservas, eventos, linha do tempo, pênaltis, fim de jogo, classificação, outros jogos, arbitragem/VAR, estádio (texto), módulos visíveis, desfazer/refazer, visuais salvos, resumo em TXT.
-- **Não existe nesta versão:** sons/áudio, **fotos do estádio** (precisam de armazenamento de arquivos) e **PDF automático** — use *Resumo → Imprimir / salvar PDF* (o navegador gera o PDF).
-- **Dados:** vivem no Firebase (não em arquivos). Os backups automáticos em pasta não existem; use *Baixar banco de dados* antes de jogos importantes. O painel também guarda uma cópia no aparelho para abrir sem internet.
+- **Funciona igual:** placar e modelos, relógio, escalação, campo tático, reservas, eventos (com foto no gol), linha do tempo, pênaltis, início e fim de jogo, classificação, outros jogos, arbitragem/VAR, local do jogo (texto), módulos visíveis, desfazer/refazer, visuais salvos, resumo em TXT.
+- **Não existe:** áudio, PDF e **fotos do estádio/local** (só texto). Foto do jogador só no **gol** (substituição, contagem de gols e atraso entre placar e foto ficam para depois).
+- **Dados:** vivem no Firebase (não em arquivos). Use *Baixar banco de dados* antes de jogos importantes. O painel também guarda uma cópia no aparelho para abrir sem internet.
 - **Dois painéis abertos:** o último a alterar vale; o outro acompanha.
 
 ## Limitações honestas
 - Não feche o painel no meio do jogo: é ele que aplica gols, cartões e trocas (o relógio, porém, continua certo nas artes).
-- Contas são criadas à mão no Firebase Console (não há cadastro nem “esqueci a senha” no painel).
-- Imagens dos patrocinadores ficam em Base64 no Realtime Database (limite gratuito de armazenamento/transferência do plano Spark vale; use logos leves). Cada arte baixa a imagem do bloco quando ele entra.
-- Dois aparelhos editando o rascunho ao mesmo tempo: vale a última alteração.
-- Testado com o Firebase **simulado** e navegador automatizado (Chromium); não foi testado contra o seu banco real nem em aparelho real.
+- Contas são criadas à mão no Firebase Console (não há cadastro nem “esqueci a senha”).
+- Testado com o Firebase **simulado** e navegador automatizado (Chromium); **não** foi testado contra o seu banco real nem em aparelho real/Camera Live. A foto do gol depende da internet do aparelho que mostra a arte.
+- Imagens (patrocinadores e fotos) ficam em Base64 no Realtime Database: use imagens leves.
+- *Duplicar time* não copia as fotos dos jogadores.
 - Fontes de texto vêm do Google Fonts (precisam de internet).
 
 ## Para quem for mexer no código
-- `engine-src/` guarda o motor (cópia do `server/` da v6.2 + `entry.js` + adaptadores). `js/engine.js` é **gerado** — depois de mexer em `engine-src/`: `npm install` e `npm run build`.
-- Testes: `python3 -m http.server 8099` na pasta *acima* desta e `node test/e2e.js`, `e2e2.js`, `e2e3.js` (login) e `e2e4.js` (patrocinadores) (precisam do Playwright; usam `test/mock-firebase.js`).
+- `engine-src/` guarda o motor (lógica do servidor da escalação 7.2 sem áudio/PDF + `entry.js` + adaptadores). `js/engine.js` é **gerado** — depois de mexer em `engine-src/`: `npm install` e `npm run build`.
+- Testes: `python3 -m http.server 8099` na pasta *acima* desta e, com Playwright, `BASE=http://localhost:8099/placar-app-v2.0/ node test/e2e.js` (também `e2e2` a `e2e5`; o `e2e5` cobre fotos, local, campo tático, início de jogo e placares). Usam `test/mock-firebase.js`.
 
 ## Histórico
-**Placar App 1.0.0** — primeira versão: sem servidor (GitHub Pages + Firebase Realtime Database); relógio local sincronizado por horário do servidor; importação de zip/pasta/backup; salas (`?sala=`); resumo em TXT e impressão/PDF. Sem áudio e sem fotos do estádio. Próximas versões do app de escalação (7.0: foto do jogador) continuam separadas.
-**Placar App 1.1.0** — login por e-mail e senha no painel (artes continuam públicas, regras do banco passam a exigir login para gravar); módulo Patrocinadores (galeria, playlist em rascunho, atualização manual, controles ao vivo, arte `/arte/patrocinadores`). Nada removido da 1.0.
+- **2.0.0** — novidades da escalação 7.0–7.2 (placares Fino/TV/Lateral, início de jogo, bolinha, campo tático, foto do jogador no gol), nome do local editável; áudio e PDF removidos.
+- **1.1.0** — login por e-mail e senha; módulo Patrocinadores.
+- **1.0.0** — primeira versão sem servidor (GitHub Pages + Firebase).

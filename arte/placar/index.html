@@ -9,6 +9,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&family=Oswald:wght@400;500;600;700&family=Anton&family=Roboto+Condensed:wght@400;600;700&family=League+Gothic&family=Bebas+Neue&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/placar.css">
+<link rel="stylesheet" href="css/placar-alt.css">
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
 <script src="js/firebase-config.js"></script>
@@ -76,7 +77,12 @@
 
 </div><!-- /sbRoot -->
 
-<script src="js/io-firebase.js?v=1.1.0"></script>
+<!-- v7.0 — NOVOS MODELOS DE PLACAR (Placar 1 fino, Placar 2 TV, Placar 3 lateral). Só aparecem quando o modelo
+     escolhido na aba Arte/Partida não é o "Clássico"; aí o placar de sempre (#sbRoot) fica escondido. Tudo é desenhado por placar-alt.js. -->
+<div class="alt-root" id="altRoot" hidden></div>
+
+<script src="js/io-firebase.js?v=2.0.0"></script>
 <script src="js/placar.js"></script>
+<script src="js/placar-alt.js"></script>
 </body>
 </html>

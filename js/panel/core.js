@@ -24,12 +24,16 @@ const App = (() => {
     { key: "linhaDoTempo", name: "Linha do tempo", path: "/arte/linha-do-tempo", hint: "Lista permanente dos últimos eventos" },
     // v4.1 — opcional: só entra no ar quando houver disputa de pênaltis
     { key: "penaltis", name: "Pênaltis", path: "/arte/penaltis", hint: "Opcional — cartão da disputa de pênaltis", optional: true },
+    // v7.0 — opcional: card de abertura (times, estádio, horário)
+    { key: "inicioDeJogo", name: "Início de jogo", path: "/arte/inicio-de-jogo", hint: "Opcional — times, local, data e horário", optional: true },
+    // v7.0 — opcional: campo tático com formação e técnico
+    { key: "campo", name: "Campo tático", path: "/arte/campo", hint: "Opcional — um time no campo, com formação e técnico", optional: true },
     // v5.0 — opcional: placar final + quem fez os gols
     { key: "fimDeJogo", name: "Fim de jogo", path: "/arte/fim-de-jogo", hint: "Opcional — placar final e autores dos gols", optional: true },
     // v6.0 — opcional: classificação, outros jogos, arbitragem e VAR
     { key: "classificacao", name: "Classificação", path: "/arte/classificacao", hint: "Opcional — só a tabela de classificação, já na posição escolhida", optional: true },
     { key: "patrocinadores", name: "Patrocinadores", path: "/arte/patrocinadores", hint: "Opcional — logos dos patrocinadores em loop", optional: true },
-    { key: "informativos", name: "Informativos", path: "/arte/informativos", hint: "Opcional — outros jogos, arbitragem, VAR e estádio", optional: true },
+    { key: "informativos", name: "Informativos", path: "/arte/informativos", hint: "Opcional — outros jogos, arbitragem, VAR e local do jogo", optional: true },
   ];
   /* Placar App 1.0 — endereços das artes (GitHub Pages): "arte/placar/" etc., relativos à página do painel.
      Se o painel foi aberto com ?sala=nome, as artes recebem o mesmo ?sala=nome. */

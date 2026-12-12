@@ -1,0 +1,14 @@
+/* v7.0 — cartão de INÍCIO DE JOGO: reaproveita o visual do fim de jogo (fim-de-jogo.css) e acrescenta o bloco de informações. */
+:root{ --ini-info-size: 20px; }
+.ini-vs{ background: transparent; color: var(--fj-text); font-size: calc(var(--fj-name-size) * 1.9); padding: 0 .2em; margin: 0 6px; }
+.ini-vs i{ font-size: 1em; opacity: .85; }
+.ini-info{
+  display:flex; flex-wrap:wrap; justify-content:center; gap: 10px 26px;
+  padding: 14px 28px 22px; border-top: 1px solid rgba(255,255,255,0.07); margin-top: 8px;
+}
+.ini-info.empty{ display:none; }
+.ini-item{ display:flex; align-items:center; gap: .5em; font-size: var(--ini-info-size); font-weight: 700; letter-spacing: .02em; }
+.ini-item svg{ width: 1.15em; height: 1.15em; color: var(--fj-accent); flex: none; filter: brightness(1.6); }
+.fim-card.show .ini-item{ animation: fimFade .4s ease both; animation-delay: calc(.6s + var(--i, 0) * 120ms); }
+.fim-card.inner-soft .ini-item{ animation: none !important; }
+.fim-card.show .ini-vs{ animation: fimPop .6s cubic-bezier(.2,1.2,.4,1) .3s both; }

@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<base href="../../">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Arte — Campo tático</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&family=Oswald:wght@400;500;600;700&family=Anton&family=Roboto+Condensed:wght@400;600;700&family=League+Gothic&family=Bebas+Neue&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/anim-styles.css">
+<link rel="stylesheet" href="css/campo.css">
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+<script src="js/firebase-config.js"></script>
+</head>
+<body class="cp-body pos-center no-anim">
+<!-- v7.0 — CAMPO TÁTICO: um time por vez, com a formação escolhida, o nome do técnico e (opcional) os reservas ao lado.
+     Só aparece quando "Mostrar no OBS" está ligado na aba Escalação → Campo tático. -->
+<div class="cp-card" id="cpCard" hidden></div>
+
+<script src="js/io-firebase.js?v=2.0.0"></script>
+<script src="js/formations.js"></script>
+<script src="js/campo.js"></script>
+</body>
+</html>

@@ -29,8 +29,15 @@
   /* ---------- No ar (v5.0): placar compacto, reservas, cartão de fim de jogo ---------- */
   App.controls.bind($("#onAirCard"));
   function renderOnAir() {
-    const compact = !!App.state.customization.placar.compact;
+    const pl = App.state.customization.placar;
+    const layout = pl.layout || "classico";
+    $$("#layoutSeg button").forEach((b) => b.classList.toggle("active", b.dataset.layout === layout));
+    $("#altSizeField").hidden = layout !== "fino";
+    $("#compactField").hidden = layout !== "classico";   // Completo/Compacto só vale para o modelo Clássico
+    $$("#altSizeSeg button").forEach((b) => b.classList.toggle("active", (b.dataset.alt === "1") === !!pl.altExpanded));
+    const compact = !!pl.compact;
     $$("#compactSeg button").forEach((b) => b.classList.toggle("active", (b.dataset.compact === "1") === compact));
+    $("#startCardVisible").checked = !!(App.state.match.startCard && App.state.match.startCard.visible);
     $("#finalCardVisible").checked = !!(App.state.match.finalCard && App.state.match.finalCard.visible);
     App.controls.sync($("#onAirCard"));
   }
@@ -38,6 +45,15 @@
     const b = e.target.closest("[data-compact]");
     if (b) { App.patch("customization.placar.compact", b.dataset.compact === "1"); renderOnAir(); }
   });
+  $("#layoutSeg").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-layout]");
+    if (b) { App.patch("customization.placar.layout", b.dataset.layout); renderOnAir(); }
+  });
+  $("#altSizeSeg").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-alt]");
+    if (b) { App.patch("customization.placar.altExpanded", b.dataset.alt === "1"); renderOnAir(); }
+  });
+  $("#startCardVisible").addEventListener("change", (e) => socket.emit("startcard:setVisible", e.target.checked));
   $("#finalCardVisible").addEventListener("change", (e) => socket.emit("finalcard:setVisible", e.target.checked));
 
   /* ---------- Relógio ---------- */

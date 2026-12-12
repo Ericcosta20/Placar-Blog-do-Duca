@@ -1,5 +1,5 @@
 /**
- * FIREBASE (Placar App 1.1) — configuração única, usada pelo painel e por todas as artes.
+ * FIREBASE (Placar App 2.0) — configuração única, usada pelo painel e por todas as artes.
  * O banco guarda o estado do placar em "placar/..." (ou "placar_<sala>/..." se o endereço tiver ?sala=nome).
  * O painel (index.html) carrega também o Firebase Auth e só abre depois do login; as artes (/arte/...) NÃO usam login.
  */

@@ -12,6 +12,7 @@
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
 <script src="js/firebase-config.js"></script>
+<script src="js/photo-store.js?v=2.0.0"></script>
 </head>
 <body class="eventos-body">
 
@@ -20,7 +21,10 @@
      (configurável na aba Arte -> Personalização dos Eventos). -->
 <div class="eventos-stack" id="eventosStack"></div>
 
-<script src="js/io-firebase.js?v=1.1.0"></script>
+<!-- v7.2 — gol com foto do jogador (só aparece num gol de jogador que tenha foto cadastrada em Times) -->
+<div class="gp-layer" id="goalPhotoLayer"></div>
+
+<script src="js/io-firebase.js?v=2.0.0"></script>
 <script src="js/eventos.js"></script>
 </body>
 </html>

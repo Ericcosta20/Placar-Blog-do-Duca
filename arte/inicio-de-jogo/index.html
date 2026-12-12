@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<base href="../../">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Arte — Início de jogo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&family=Oswald:wght@400;500;600;700&family=Anton&family=Roboto+Condensed:wght@400;600;700&family=League+Gothic&family=Bebas+Neue&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/anim-styles.css">
+<link rel="stylesheet" href="css/fim-de-jogo.css">
+<link rel="stylesheet" href="css/inicio-de-jogo.css">
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+<script src="js/firebase-config.js"></script>
+</head>
+<body class="fim-body ini-body">
+
+<!-- v7.0 — cartão de INÍCIO DE JOGO: times, estádio, data, horário e informações extras.
+     Mesmo visual do cartão de fim de jogo. Só aparece quando "Mostrar no OBS" está ligado na aba Partida. -->
+<div class="fim-card ini-card" id="fimCard" hidden>
+  <div class="fim-title" id="fimTitle">HOJE TEM JOGO</div>
+  <div class="fim-comp" id="fimComp"></div>
+  <div class="fim-main">
+    <div class="fim-team fim-home" id="fimHome">
+      <img class="fim-crest" id="fimCrestHome" alt="" style="display:none;">
+      <span class="fim-name" id="fimNameHome">MANDANTE</span>
+    </div>
+    <div class="fim-score ini-vs" id="fimScore"><i>×</i></div>
+    <div class="fim-team fim-away" id="fimAway">
+      <span class="fim-name" id="fimNameAway">VISITANTE</span>
+      <img class="fim-crest" id="fimCrestAway" alt="" style="display:none;">
+    </div>
+  </div>
+  <div class="ini-info" id="iniInfo"></div>
+</div>
+
+<script src="js/io-firebase.js?v=2.0.0"></script>
+<script src="js/inicio-de-jogo.js"></script>
+</body>
+</html>

@@ -345,8 +345,8 @@ function renderOfficials(card, layerId, roles, title, visible, demo) {
 
 /* ================= 5. ESTÁDIO (v6.1) ================= */
 const sdCard = $("sdCard");
-const SD_LABELS = [["location", "Onde fica"], ["owner", "De quem é"], ["capacity", "Capacidade"], ["inauguration", "Inauguração"], ["record", "Recorde de público"], ["surface", "Gramado"], ["dimensions", "Campo"], ["attendance", "Público do jogo"]];
-const SD_DEMO = { name: "Estádio Modelo", nickname: "A Casa do Time", location: "Cidade — UF", owner: "Prefeitura Municipal", capacity: "12.500", inauguration: "12/03/1975", record: "14.203 (1998)", surface: "Natural", dimensions: "105 × 68 m", attendance: "", photos: [] };
+const SD_LABELS = [["location", "Onde fica"], ["owner", "De quem é"], ["capacity", "Capacidade"], ["inauguration", "Inauguração"], ["record", "Recorde de público"], ["surface", "Gramado"], ["dimensions", "Medidas"], ["attendance", "Público do jogo"]];
+const SD_DEMO = { name: "Local Modelo", nickname: "A Casa do Time", location: "Cidade — UF", owner: "Prefeitura Municipal", capacity: "12.500", inauguration: "12/03/1975", record: "14.203 (1998)", surface: "Natural", dimensions: "105 × 68 m", attendance: "", photos: [] };
 let sdTimer = null, sdIdx = 0, sdSig = "";
 
 function sdAdvance() {
@@ -356,6 +356,12 @@ function sdAdvance() {
   sdIdx = (sdIdx + 1) % slides.length;
   slides.forEach((s, i) => { s.classList.toggle("cur", i === sdIdx); s.classList.toggle("was", i === prev && i !== sdIdx); });
   sdCard.querySelectorAll(".sd-dots i").forEach((d, i) => d.classList.toggle("cur", i === sdIdx));
+}
+/* Placar App 2.0 — o título usa o nome escolhido para o local (Estádio, Campo, Quadra…), a menos que você digite um título próprio em Arte */
+function sdTitle(c, sd) {
+  const own = String(c.title || "").trim();
+  if (own && own.toUpperCase() !== "ESTÁDIO") return own;
+  return String((sd && sd.label) || "Estádio").toUpperCase();
 }
 function renderStadium() {
   const c = state.customization.estadio, p = state.customization.placar;
@@ -374,7 +380,7 @@ function renderStadium() {
   const slides = photos.length ? photos.map((u, i) => `<img class="sd-slide ${i === 0 ? "cur" : ""}" src="${esc(u)}" alt="">`).join("")
     : (demo && d === SD_DEMO ? `<div class="sd-slide cur sd-ph"></div>` : "");
   const dots = photos.length > 1 && c.showDots !== false ? `<div class="sd-dots">${photos.map((_, i) => `<i class="${i === 0 ? "cur" : ""}"></i>`).join("")}</div>` : "";
-  const html = `<div class="card-title"><span class="t">${esc(c.title || "ESTÁDIO")}</span></div>
+  const html = `<div class="card-title"><span class="t">${esc(sdTitle(c, state.stadium))}</span></div>
     <div class="sd-body"><div class="sd-photo">${slides}<div class="sd-name"><b>${esc(d.name || "")}</b>${d.nickname ? `<small>${esc(d.nickname)}</small>` : ""}</div>${dots}</div>
     <div class="sd-info">${rows || ""}</div></div>`;
   const sig = html + "|" + c.slideMs;
@@ -402,3 +408,65 @@ function render() {
     requestAnimationFrame(() => requestAnimationFrame(() => document.body.classList.remove("no-anim")));
   }
 }
+
+
+/* ================= v7.0 — AVISO DA BOLINHA (gol em outro jogo) =================
+   O painel manda "others:ball" { id, side }. Sem jogo: bolinha rolando + "GOL EM OUTRO JOGO" (o som toca no /arte/audio).
+   Se chegar outro aviso com o jogo e o time enquanto este ainda está no ar, só troca o texto (a bolinha não reinicia).
+   Nunca aparece ao abrir/atualizar a página. */
+(() => {
+  if (typeof MODE !== "undefined" && MODE === "standings") return;
+  const layer = $("layerBall"), card = $("ballCard");
+  if (!layer || !card) return;
+  const BALL_SVG = `<svg class="ball-ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10.5" fill="#fff" stroke="#15181f" stroke-width="1.2"/><polygon points="12,6.4 15.8,9.2 14.3,13.6 9.7,13.6 8.2,9.2" fill="#15181f"/><path d="M12 6.4V2M15.8 9.2l4-1.6M14.3 13.6l2.6 3.6M9.7 13.6l-2.6 3.6M8.2 9.2l-4-1.6" stroke="#15181f" stroke-width="1.2" stroke-linecap="round"/></svg>`;
+  let hideTimer = null, outTimer = null, showing = false;
+
+  function content(id, side, c) {
+    let title = c.ballText || "GOL EM OUTRO JOGO", sub = "", team = false;
+    const g = id && state ? (state.others.games || []).find((x) => x.id === id) : null;
+    if (g) {
+      const rows = new Map(state.league.teams.map((t) => [t.id, t]));
+      const r = rows.get(side === "away" ? g.awayId : g.homeId);
+      const name = r ? (r.name || "").toUpperCase() : "";
+      if (name) { title = name; team = true; }
+      if (c.ballShowScore !== false) {
+        const hn = rows.get(g.homeId), an = rows.get(g.awayId);
+        const sh = (x) => (x ? x.short || x.name : "—");
+        sub = `${esc(sh(hn))} ${g.homeScore} × ${g.awayScore} ${esc(sh(an))}`;
+      }
+    }
+    return { title, sub, team };
+  }
+  function paint(info, withBall) {
+    card.classList.toggle("team", info.team);
+    card.innerHTML = `${BALL_SVG}<div class="ball-txt"><small>GOL</small><b>${esc(info.title)}</b><em>${info.sub}</em></div>`;
+  }
+  socket.on("others:ball", ({ id, side } = {}) => {
+    if (!state || !firstSync) return;
+    const c = state.customization.outrosJogos;
+    const info = content(id, side, c);
+    const th = theme(c, state.customization.placar);
+    applyLayer(layer, { ...c, position: c.ballPosition || "top-center", fontSize: 20, rowHeight: 40 }, th, { "--goal": c.goalColor });
+    clearTimeout(hideTimer); clearTimeout(outTimer);
+    const hold = Math.max(2500, Number(c.ballMs) || 4500);
+    if (showing && id) {
+      // já estava no ar (bolinha avisada antes): só atualiza o texto, com um pequeno destaque
+      card.classList.remove("out");
+      card.classList.toggle("team", info.team);
+      card.querySelector(".ball-txt b").textContent = info.title;
+      card.querySelector(".ball-txt em").textContent = info.sub;
+      card.classList.remove("pop"); void card.offsetWidth; card.classList.add("pop");
+    } else {
+      showing = true;
+      card.hidden = false;
+      card.classList.remove("go", "out", "pop");
+      paint(info);
+      void card.offsetWidth;
+      card.classList.add("go");
+    }
+    hideTimer = setTimeout(() => {
+      card.classList.remove("go", "pop"); card.classList.add("out");
+      outTimer = setTimeout(() => { card.hidden = true; card.classList.remove("out"); showing = false; }, 420);
+    }, hold);
+  });
+})();

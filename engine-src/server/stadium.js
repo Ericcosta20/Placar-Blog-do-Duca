@@ -16,7 +16,9 @@ const MAX_BYTES = 9 * 1024 * 1024;
 const FIELDS = {
   name: 70, nickname: 50, location: 90, owner: 70, capacity: 20, inauguration: 30,
   record: 60, surface: 40, dimensions: 20, attendance: 20,
+  label: 20,   // Placar App 2.0 — como chamar o local: Estádio, Campo, Quadra, Ginásio… (vale no painel e nas artes)
 };
+const DEFAULT_LABEL = "Estádio";
 
 const str = (v, n) => String(v == null ? "" : v).replace(/[\u0000-\u001f]/g, " ").trim().slice(0, n);
 const uid = () => "p" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
@@ -24,6 +26,7 @@ const uid = () => "p" + Date.now().toString(36) + Math.random().toString(36).sli
 function getDefaultStadium() {
   const s = { visible: false, photos: [] };
   Object.keys(FIELDS).forEach((k) => { s[k] = ""; });
+  s.label = DEFAULT_LABEL;
   return s;
 }
 function ensureDir() { fs.mkdirSync(DIR, { recursive: true }); }
@@ -33,6 +36,7 @@ function normalizeStadium(raw) {
   const out = getDefaultStadium();
   out.visible = !!r.visible;
   Object.keys(FIELDS).forEach((k) => { out[k] = str(r[k], FIELDS[k]); });
+  out.label = out.label || DEFAULT_LABEL;
   out.photos = (Array.isArray(r.photos) ? r.photos : []).slice(0, MAX_PHOTOS).map((p) => ({
     id: str(p && p.id, 20) || uid(),
     file: path.basename(str(p && p.file, 80)),
@@ -77,6 +81,7 @@ function register(socket, { S, commit }) {
     if (!patch || typeof patch !== "object") return;
     const d = D();
     Object.keys(FIELDS).forEach((k) => { if (k in patch) d[k] = str(patch[k], FIELDS[k]); });
+    if (!d.label) d.label = DEFAULT_LABEL;
     commit();
   });
   socket.on("stadium:setVisible", (v) => { D().visible = !!v; commit(); });
@@ -100,7 +105,7 @@ function register(socket, { S, commit }) {
     [a[i], a[j]] = [a[j], a[i]];
     commit();
   });
-  socket.on("stadium:clear", () => { const v = D().visible; S().stadium = { ...getDefaultStadium(), visible: v }; commit(); });
+  socket.on("stadium:clear", () => { const v = D().visible, l = D().label; S().stadium = { ...getDefaultStadium(), visible: v, label: l || DEFAULT_LABEL }; commit(); });
 }
 
 module.exports = { DIR, FIELDS, MAX_PHOTOS, getDefaultStadium, normalizeStadium, savePhoto, photoPath, deleteFile, pruneUnused, ensureDir, register };

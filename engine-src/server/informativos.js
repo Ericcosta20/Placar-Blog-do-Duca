@@ -274,6 +274,21 @@ function register(socket, { S, commit, io }) {
     commit();
     if (d > 0) io.emit("others:goal", { id: g.id, side: side === "away" ? "away" : "home" });
   });
+  /* v7.0 — AVISO DA BOLINHA: "teve gol em outro jogo".
+     { id?, side?, addScore? }: sem id = só a bolinha (depois você escolhe o jogo); com id e lado = mostra o nome do time
+     (e, se addScore, também soma 1 gol no placar daquele jogo). */
+  socket.on("others:alert", (d = {}) => {
+    d = d && typeof d === "object" ? d : {};
+    const g = d.id ? gameById(d.id) : null;
+    const side = d.side === "away" ? "away" : "home";
+    if (g && d.addScore) {
+      const key = side === "away" ? "awayScore" : "homeScore";
+      g[key] = Math.max(0, g[key] + 1);
+      if (g.status === "scheduled") g.status = "live";
+      commit();
+    }
+    io.emit("others:ball", { id: g ? g.id : null, side: g ? side : null, at: Date.now() });
+  });
   socket.on("others:removeGame", (id) => { O().games = O().games.filter((g) => g.id !== id); commit(); });
   socket.on("others:clear", () => { O().games = []; commit(); });
   // "Lançar na tabela": grava o resultado nos pontos base dos dois times e tira o jogo da lista

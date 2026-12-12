@@ -17,6 +17,8 @@
   const range = (path, label, min, max, step = 1, unit = "px") => ({ type: "range", path, label, min, max, step, unit });
   const color = (path, label) => ({ type: "color", path, label });
   const check = (path, label, help) => ({ type: "check", path, label, help });
+  const NEW = ["fino", "tv", "lateral"];            // v7.1 — modelos novos do placar
+  const only = (layouts, x) => ({ ...x, only: layouts }); // mostra a opção só para esses modelos do placar
   const select = (path, label, options, extra = {}) => ({ type: "select", path, label, options, ...extra });
 
   // v6.1 — estilos de entrada e de saída dos cartões de informativos (e fim de jogo / pênaltis)
@@ -52,6 +54,8 @@
   const C = "customization.";
   const PN = "customization.penaltis.";
   const FJ = "customization.fimDeJogo.";
+  const IJ = "customization.inicioDeJogo.";
+  const CJ = "customization.campo.";
   const CL = "customization.classificacao.";
   const OJ = "customization.outrosJogos.";
   const AR = "customization.arbitragem.";
@@ -68,31 +72,51 @@
     },
     {
       id: "placar", title: "Placar", icon: "match", preview: "/arte/placar", reset: "placar",
-      intro: "Controla só a fonte do placar (/arte/placar), independente da escalação.",
+      intro: "Controla só a fonte do placar (/arte/placar). Escolha o modelo em “Modelo do placar”; as opções que não servem ao modelo escolhido ficam escondidas.",
       groups: [
+        { title: "Modelo do placar", cols: 2,
+          help: "Clássico é o placar de sempre. Fino, TV e Lateral são os modelos novos. Abaixo aparecem só as opções que valem para o modelo escolhido.",
+          controls: [
+          select(P + "layout", "Modelo", [{ v: "classico", l: "Clássico (o atual)" }, { v: "fino", l: "Placar 1 — fino, sem escudo" }, { v: "tv", l: "Placar 2 — TV (escudo + tempo ao lado)" }, { v: "lateral", l: "Placar 3 — lateral (empilhado)" }]),
+          only(["fino"], check(P + "altExpanded", "Aumentado", "Nomes inteiros, campeonato e período. Desligado = só siglas")),
+          only(NEW, select(P + "altVPos", "Posição vertical", [{ v: "top", l: "Topo" }, { v: "bottom", l: "Rodapé" }])),
+          only(NEW, range(P + "altScale", "Tamanho geral", 50, 220, 5, "%")),
+          only(["tv", "lateral"], check(P + "altShowCrest", "Mostrar escudos")),
+          only(NEW, check(P + "altShowCompetition", "Mostrar o campeonato", "Segue o módulo “Nome do campeonato”")),
+          check(P + "showCards", "Mostrar cartões de cada time", "Amarelos e vermelhos aparecem no placar e vão acumulando"),
+          check(P + "showShootoutResult", "Mostrar resultado dos pênaltis", "Ex.: (4) 1 × 1 (3) — só com a disputa no ar"),
+          only(NEW, check(P + "altGoalFx", "Destaque no gol", "O número do time que marcou muda de cor por alguns segundos")),
+          only(NEW, color(P + "altGoalColor", "Cor do destaque")),
+          only(NEW, range(P + "altGoalMs", "Duração do destaque", 1000, 8000, 250, "ms")),
+          only(NEW, select(P + "altIntro", "Entrada ao ligar o placar", [{ v: "fade", l: "Aparecer (fade)" }, { v: "slide", l: "Deslizar" }, { v: "none", l: "Sem animação" }])),
+        ], actions: [
+          only(NEW, { label: "Testar destaque — mandante", action: "testGoal", arg: "home" }),
+          only(NEW, { label: "Testar destaque — visitante", action: "testGoal", arg: "away" }),
+          only(NEW, { label: "Repetir animação de entrada", action: "replay", arg: "placar" }),
+        ] },
         { title: "Aparência", cols: 2, controls: [
           select(P + "fontFamily", "Fonte", FONTS),
-          select(P + "style", "Estilo", [{ v: "broadcast", l: "Broadcast (blocos separados)" }, { v: "bar", l: "Barra clássica" }, { v: "card", l: "Cartão (cantos + sombra)" }]),
+          only(["classico"], select(P + "style", "Estilo", [{ v: "broadcast", l: "Broadcast (blocos separados)" }, { v: "bar", l: "Barra clássica" }, { v: "card", l: "Cartão (cantos + sombra)" }])),
           select(P + "position", "Posição na tela", [{ v: "top-left", l: "Topo — esquerda" }, { v: "top-center", l: "Topo — centro" }, { v: "top-right", l: "Topo — direita" }]),
           check(P + "useTeamColors", "Usar as cores de cada time"),
-          check(P + "pulseOnGoal", "Pulso quando o placar mudar"),
-        ], presets: { base: P, items: [
+          only(["classico"], check(P + "pulseOnGoal", "Pulso quando o placar mudar")),
+          range(P + "borderRadius", "Arredondamento", 0, 30),
+          range(P + "bgOpacity", "Opacidade do fundo", 0, 100, 1, "%"),
+        ], presets: { only: ["classico"], base: P, items: [
           { label: "Medidas recomendadas do Broadcast", values: { style: "broadcast", nameSize: 22, scoreSize: 34, clockSize: 15, boxWidth: 260, borderRadius: 10, bgOpacity: 100 } },
         ] } },
-        { title: "Tamanhos", cols: 2, controls: [
+        { title: "Tamanhos", only: ["classico"], cols: 2, controls: [
           range(P + "nameSize", "Nome do time", 10, 32),
           range(P + "scoreSize", "Números do placar", 18, 56),
           range(P + "clockSize", "Relógio", 10, 28),
           range(P + "boxWidth", "Largura de cada lado", 140, 420, 10),
-          range(P + "borderRadius", "Arredondamento", 0, 30),
-          range(P + "bgOpacity", "Opacidade do fundo", 0, 100, 1, "%"),
         ] },
         { title: "Cores", cols: 3, controls: [
           color(P + "bgColor", "Fundo"),
           color(P + "accentColor", "Destaque (caixa central)"),
           color(P + "textColor", "Texto"),
         ], palettes: { key: "placar", items: PAL.PLACAR, base: P, teamButtons: true } },
-        { title: "Aviso de GOL no placar", cols: 2,
+        { title: "Aviso de GOL no placar", only: ["classico"], cols: 2,
           help: "Quando um gol é lançado em Partida → Gol, o nome do time que marcou é coberto por um aviso grande de GOL. Mexer no placar com + / − não dispara o aviso.",
           controls: [
           check(P + "goalFlashEnabled", "Ativar o aviso de GOL"),
@@ -102,22 +126,20 @@
           color(P + "goalFlashColor", "Cor do aviso"),
           color(P + "goalFlashTextColor", "Cor do texto"),
           check(P + "goalFlashUseTeamColor", "Usar a cor do time que marcou", "Em vez da cor do aviso"),
-          check(P + "showShootoutResult", "Mostrar resultado dos pênaltis", "Ex.: (4) 1 × 1 (3) — só com a disputa no ar"),
         ], actions: [
           { label: "Testar aviso — mandante", action: "testGoal", arg: "home" },
           { label: "Testar aviso — visitante", action: "testGoal", arg: "away" },
         ] },
-        { title: "Modo compacto e escudo", cols: 2,
+        { title: "Modo compacto e escudo", only: ["classico"], cols: 2,
           help: "O botão Completo / Compacto também fica na aba Partida, para trocar durante o jogo. No modo compacto cada lado mostra só a sigla do time (cadastrada em Times).",
           controls: [
           check(P + "compact", "Placar compacto (só a sigla)"),
           check(P + "goalExpandsCompact", "Gol abre o placar completo", "Ao lançar um gol, o compacto vira completo sozinho — e continua completo até você trocar"),
           range(P + "compactBoxWidth", "Largura de cada lado no compacto", 120, 320, 5),
           range(P + "crestScale", "Tamanho do escudo (% da altura do placar)", 40, 98, 1, "%"),
-          check(P + "showCards", "Mostrar cartões de cada time", "Amarelos e vermelhos aparecem sob o nome e vão acumulando"),
           range(P + "cardScale", "Tamanho dos cartões", 60, 260, 5, "%"),
         ] },
-        { title: "Aviso de SUBSTITUIÇÃO no placar", cols: 2,
+        { title: "Aviso de SUBSTITUIÇÃO no placar", only: ["classico"], cols: 2,
           help: "Quando uma substituição é lançada em Partida → Substituição, a caixa do time mostra os números de quem entra (verde) e de quem sai (vermelho), igual ao aviso de GOL. As cores vêm da aba Eventos animados.",
           controls: [
           check(P + "subFlashEnabled", "Ativar o aviso de substituição"),
@@ -127,8 +149,8 @@
           { label: "Testar aviso — mandante", action: "testSub", arg: "home" },
           { label: "Testar aviso — visitante", action: "testSub", arg: "away" },
         ] },
-        { title: "Contador de substituições (5 por time)", cols: 2,
-          help: "Um mini-placar abaixo de cada time com 5 quadradinhos (como nos pênaltis): a cada substituição lançada um quadradinho se preenche, para todo mundo ver quantas já foram e quantas faltam. O botão de testar mostra um exemplo com 3 usadas.",
+        { title: "Contador de substituições (5 por time)", only: ["classico"], cols: 2,
+          help: "Cinco quadradinhos abaixo de cada time: a cada substituição um se preenche. O botão de testar mostra um exemplo.",
           controls: [
           select(P + "subCounterMode", "Quando aparece", [{ v: "event", l: "A cada substituição (some depois)" }, { v: "always", l: "Sempre, depois da 1ª substituição" }, { v: "off", l: "Desligado" }]),
           { type: "number", path: P + "subCounterMax", label: "Substituições por time", min: 1, max: 9, step: 1 },
@@ -138,14 +160,14 @@
           { label: "Testar contador — visitante", action: "testSub", arg: "away" },
         ] },
         { title: "Acréscimo (+N) em destaque", cols: 2,
-          help: "O acréscimo é digitado em Partida → Relógio. Quando ele aparece ou muda com o placar no ar, o +N cresce, ganha um anel de luz e um brilho passa por cima. Vale para os três estilos do placar e nunca roda ao recarregar o OBS.",
+          help: "O acréscimo é digitado em Partida → Relógio. No Clássico, quando ele aparece ou muda o +N cresce, ganha um anel de luz e um brilho passa por cima (nunca roda ao recarregar o OBS). A cor vale para todos os modelos.",
           controls: [
-          select(P + "addedTimeAnim", "Destaque", [{ v: "destaque", l: "Animação + pílula colorida fixa" }, { v: "entrada", l: "Só a animação de entrada" }, { v: "off", l: "Sem destaque (discreto, como antes)" }]),
-          color(P + "addedTimeColor", "Cor do destaque"),
+          only(["classico"], select(P + "addedTimeAnim", "Destaque", [{ v: "destaque", l: "Animação + pílula colorida fixa" }, { v: "entrada", l: "Só a animação de entrada" }, { v: "off", l: "Sem destaque (discreto, como antes)" }])),
+          color(P + "addedTimeColor", "Cor do acréscimo"),
         ], actions: [
-          { label: "Testar destaque do acréscimo", action: "testAdded" },
+          only(["classico"], { label: "Testar destaque do acréscimo", action: "testAdded" }),
         ] },
-        { title: "Entrada e saída animada", cols: 2,
+        { title: "Entrada e saída animada", only: ["classico"], cols: 2,
           help: "A animação roda quando você liga ou desliga o Placar em Módulos visíveis (nunca ao abrir ou recarregar o OBS). Use o botão para ver de novo.",
           controls: [
           select(P + "introStyle", "Estilo", [{ v: "sequence", l: "Sequência (lados + placar + brilho)" }, { v: "slide", l: "Cair de cima" }, { v: "fade", l: "Fade suave" }, { v: "none", l: "Sem animação" }]),
@@ -157,10 +179,10 @@
           { type: "text", path: P + "competitionTextOverride", label: "Texto customizado (opcional)", placeholder: "Em branco usa o campo Campeonato", wide: true },
           select(P + "competitionFontFamily", "Fonte", FONTS),
           color(P + "competitionColor", "Cor do texto"),
-          range(P + "competitionFontSize", "Tamanho", 9, 32),
+          only(["classico"], range(P + "competitionFontSize", "Tamanho", 9, 32)),
           range(P + "competitionFontWeight", "Peso da fonte", 400, 900, 100, ""),
           range(P + "competitionOpacity", "Opacidade", 10, 100, 5, "%"),
-          range(P + "competitionSpacing", "Espaço até o placar", 0, 24),
+          only(["classico"], range(P + "competitionSpacing", "Espaço até o placar", 0, 24)),
         ] },
       ],
     },
@@ -180,6 +202,32 @@
           { type: "number", path: E + "staggerDelayMs", label: "Atraso entre elementos (ms) — estilo Stagger", min: 0, max: 500, step: 10, wide: true },
           select(E + "position", "Posição na tela", [{ v: "top-left", l: "Topo — esquerda" }, { v: "top-center", l: "Topo — centro" }, { v: "top-right", l: "Topo — direita" }, { v: "bottom-center", l: "Rodapé — centro" }]),
         ] },
+        { title: "Gol com foto do jogador", cols: 2,
+          help: "No gol, aparece a foto do jogador (cadastrada em Times), o nome em destaque e o time embaixo. Jogador sem foto usa o cartão de sempre. Desligado, todos os gols usam o cartão de sempre.",
+          controls: [
+          check(E + "goalPhoto", "Usar a foto do jogador no gol"),
+          select(E + "goalPhotoPosition", "Posição na tela", [{ v: "bottom-left", l: "Rodapé — esquerda" }, { v: "bottom-center", l: "Rodapé — centro" }, { v: "bottom-right", l: "Rodapé — direita" }, { v: "center", l: "Centro" }, { v: "top-center", l: "Topo — centro" }]),
+          select(E + "goalPhotoIntro", "Entrada", [{ v: "rise", l: "Subir" }, { v: "slide", l: "Deslizar" }, { v: "fade", l: "Fade suave" }, { v: "pop", l: "Pop (cresce)" }, { v: "none", l: "Sem animação" }]),
+          { type: "number", path: E + "goalPhotoDurationMs", label: "Tempo na tela (ms)", min: 2000, max: 20000, step: 250 },
+          range(E + "goalPhotoHeight", "Altura da foto", 200, 520, 10, " px"),
+          range(E + "goalPhotoNameSize", "Tamanho do nome", 30, 100, 2, " px"),
+          check(E + "goalPhotoShowTeam", "Mostrar o time embaixo"),
+          check(E + "goalPhotoShowCrest", "Mostrar o escudo"),
+          check(E + "goalPhotoShowNumber", "Número grande ao fundo"),
+          check(E + "goalPhotoShowMinute", "Mostrar o minuto"),
+        ], actions: [
+          { label: "Testar gol com foto — mandante", action: "testGoalPhoto", arg: "home" },
+          { label: "Testar gol com foto — visitante", action: "testGoalPhoto", arg: "away" },
+        ] },
+        { title: "Fundo da foto (fotos recortadas)", cols: 2,
+          help: "Vale só para fotos marcadas como “recortada” em Times. Foto com fundo própria aparece como está.",
+          controls: [
+          select(E + "goalPhotoBg", "Fundo atrás do jogador", [{ v: "team", l: "Cores do time (degradê)" }, { v: "solid", l: "Cor lisa" }, { v: "image", l: "Imagem minha" }]),
+          color(E + "goalPhotoBgColor", "Cor lisa"),
+        ], actions: [
+          { label: "Enviar imagem de fundo…", action: "pickGoalBg" },
+          { label: "Tirar imagem de fundo", action: "clearGoalBg" },
+        ] },
         { title: "Texto", cols: 2, controls: [
           select(E + "fontFamily", "Fonte", FONTS),
           range(E + "textSize", "Tamanho do texto", 14, 36),
@@ -196,7 +244,7 @@
     },
     {
       id: "linha", title: "Linha do tempo", icon: "sub", preview: "/arte/linha-do-tempo", reset: "linhaDoTempo",
-      intro: "Fonte /arte/linha-do-tempo: fica no ar a transmissão inteira, mostrando os últimos eventos em ordem. Aceita até 50 itens (o que passar da altura da tela do OBS fica cortado: ajuste a fonte e a altura da linha).",
+      intro: "Fonte /arte/linha-do-tempo: os últimos eventos em ordem, até 50 itens (o que passar da altura da tela fica cortado — ajuste fonte e altura da linha).",
       groups: [
         { title: "Exibição", cols: 2, controls: [
           check(L + "enabled", "Ativar linha do tempo"),
@@ -260,8 +308,68 @@
       ],
     },
     {
+      id: "inicio", title: "Início de jogo", icon: "flag", preview: "/arte/inicio-de-jogo?demo=1", reset: "inicioDeJogo",
+      intro: "Fonte /arte/inicio-de-jogo (opcional). Horário e informações ficam em Configurações; no OBS aparece quando você liga o cartão na aba Partida.",
+      groups: [
+        { title: "Exibição", cols: 2, controls: [
+          select(IJ + "position", "Posição na tela", [{ v: "top-center", l: "Topo — centro" }, { v: "center", l: "Centro" }, { v: "bottom-center", l: "Rodapé — centro" }]),
+          select(IJ + "fontFamily", "Fonte", FONTS),
+          { type: "text", path: IJ + "title", label: "Título do cartão", placeholder: "HOJE TEM JOGO" },
+          check(IJ + "showCrest", "Mostrar escudos"),
+          check(IJ + "showCompetition", "Mostrar campeonato e rodada"),
+          check(IJ + "showStadium", "Mostrar o local do jogo", "Nome e cidade (aba Partida, bloco do local: Estádio, Campo, Quadra…)"),
+          check(IJ + "showDate", "Mostrar a data"),
+          check(IJ + "showKickoff", "Mostrar o horário"),
+          check(IJ + "showInfo", "Mostrar as informações extras"),
+          check(IJ + "useTeamColors", "Faixa lateral na cor de cada time"),
+        ] },
+        { title: "Animação", cols: 2, controls: [
+          select(IJ + "introStyle", "Estilo de entrada", CARD_IN),
+          select(IJ + "outroStyle", "Estilo de saída", CARD_OUT),
+        ], help: "Vale quando você liga e desliga o cartão na aba Partida. Na prévia, use o botão para ver a saída e a entrada.", actions: CARD_ACTIONS("inicioDeJogo") },
+        { title: "Tamanhos e cores", cols: 2, controls: [
+          range(IJ + "width", "Largura do cartão", 500, 1200, 10),
+          range(IJ + "nameSize", "Nome do time", 16, 44),
+          range(IJ + "infoSize", "Texto das informações", 12, 34),
+          range(IJ + "borderRadius", "Arredondamento", 0, 30),
+          range(IJ + "bgOpacity", "Opacidade do fundo", 0, 100, 1, "%"),
+          color(IJ + "bgColor", "Fundo"), color(IJ + "accentColor", "Destaque"), color(IJ + "textColor", "Texto"),
+        ], palettes: { key: "inicio", items: PAL.PLACAR, base: IJ, teamButtons: true } },
+      ],
+    },
+    {
+      id: "campo", title: "Campo tático", icon: "flag", preview: "/arte/campo?demo=1", reset: "campo",
+      intro: "Fonte /arte/campo (opcional). A formação e os jogadores ficam em Escalação → Campo tático, onde você também liga no OBS.",
+      groups: [
+        { title: "Exibição", cols: 2, controls: [
+          select(CJ + "position", "Posição na tela", [{ v: "top-center", l: "Topo — centro" }, { v: "center", l: "Centro" }, { v: "bottom-center", l: "Rodapé — centro" }]),
+          select(CJ + "fontFamily", "Fonte", FONTS),
+          select(CJ + "pitchStyle", "Fundo do campo", [{ v: "auto", l: "Automático (campo ou quadra)" }, { v: "campo", l: "Campo de futebol" }, { v: "quadra", l: "Quadra de futsal" }, { v: "escuro", l: "Liso escuro" }]),
+          { type: "text", path: CJ + "benchTitle", label: "Título dos reservas", placeholder: "RESERVAS" },
+          check(CJ + "showCrest", "Mostrar escudo"),
+          check(CJ + "showCoach", "Mostrar técnico", "Nome cadastrado em Times"),
+          check(CJ + "showFormation", "Mostrar a formação (ex.: 4-4-2)"),
+          check(CJ + "showNumbers", "Mostrar o número na bolinha"),
+          check(CJ + "showCards", "Mostrar cartões dos jogadores"),
+          check(CJ + "useTeamColors", "Bolinhas na cor do time"),
+        ] },
+        { title: "Animação", cols: 2, controls: [
+          select(CJ + "introStyle", "Estilo de entrada", CARD_IN),
+          select(CJ + "outroStyle", "Estilo de saída", CARD_OUT),
+        ], help: "Vale quando você liga e desliga o campo na aba Escalação. Na prévia, use o botão para ver a saída e a entrada.", actions: CARD_ACTIONS("campo") },
+        { title: "Tamanhos e cores", cols: 2, controls: [
+          range(CJ + "width", "Largura do campo", 600, 1500, 10),
+          range(CJ + "nameSize", "Nome do jogador", 12, 34),
+          range(CJ + "circleSize", "Bolinha do jogador", 36, 90),
+          range(CJ + "borderRadius", "Arredondamento", 0, 30),
+          range(CJ + "bgOpacity", "Opacidade do fundo", 0, 100, 1, "%"),
+          color(CJ + "bgColor", "Fundo"), color(CJ + "accentColor", "Destaque"), color(CJ + "textColor", "Texto"), color(CJ + "pitchColor", "Gramado do campo"), color(CJ + "quadraColor", "Quadra de futsal"),
+        ], palettes: { key: "campo", items: PAL.PLACAR, base: CJ, teamButtons: true } },
+      ],
+    },
+    {
       id: "fim", title: "Fim de jogo", icon: "flag", preview: "/arte/fim-de-jogo?demo=1", reset: "fimDeJogo",
-      intro: "Fonte /arte/fim-de-jogo (opcional): placar final e quem fez os gols. A prévia mostra o cartão sempre; no ar ele só aparece quando você liga “Cartão de fim de jogo” na aba Partida.",
+      intro: "Fonte /arte/fim-de-jogo (opcional). No OBS aparece quando você liga o cartão na aba Partida.",
       groups: [
         { title: "Exibição", cols: 2, controls: [
           select(FJ + "position", "Posição na tela", [{ v: "top-center", l: "Topo — centro" }, { v: "center", l: "Centro" }, { v: "bottom-center", l: "Rodapé — centro" }]),
@@ -292,7 +400,7 @@
     },
     {
       id: "classificacao", title: "Classificação", icon: "table", preview: "/arte/classificacao?demo=standings", reset: "classificacao",
-      intro: "Fonte /arte/classificacao (opcional): só a tabela de classificação. A prévia mostra a tabela sempre; no ar ela só aparece quando você liga “Mostrar classificação no ar” na aba Classificação. Os pontos e as faixas se editam lá — aqui é só a aparência.",
+      intro: "Fonte /arte/classificacao (opcional). Pontos e faixas se editam na aba Classificação — aqui é só a aparência.",
       groups: [
         { title: "Exibição", cols: 2, controls: [
           select(CL + "position", "Posição na tela", [
@@ -349,6 +457,18 @@
           check(OJ + "autoAlert", "Avisar gol sozinho", "Ao lançar um gol em outro jogo, ele aparece por alguns segundos mesmo com a lista fora do ar"),
           { type: "number", path: OJ + "alertMs", label: "Tempo do aviso automático (ms)", min: 2500, max: 20000, step: 500 },
         ] },
+        { title: "Aviso da bolinha (gol em outro jogo)", cols: 2,
+          help: "A bolinha rola e depois aparece o nome do time.",
+          controls: [
+          select(OJ + "ballPosition", "Posição na tela", [
+            { v: "top-left", l: "Topo — esquerda" }, { v: "top-center", l: "Topo — centro" }, { v: "top-right", l: "Topo — direita" },
+            { v: "center-left", l: "Meio — esquerda" }, { v: "center", l: "Centro" }, { v: "center-right", l: "Meio — direita" },
+            { v: "bottom-left", l: "Rodapé — esquerda" }, { v: "bottom-center", l: "Rodapé — centro" }, { v: "bottom-right", l: "Rodapé — direita" },
+          ]),
+          { type: "number", path: OJ + "ballMs", label: "Tempo no ar (ms)", min: 2500, max: 15000, step: 500 },
+          { type: "text", path: OJ + "ballText", label: "Texto antes de escolher o jogo", placeholder: "GOL EM OUTRO JOGO" },
+          check(OJ + "ballShowScore", "Mostrar o placar do jogo", "Depois de escolher o jogo e o time"),
+        ], actions: [{ label: "Testar bolinha", action: "testBall", arg: "" }] },
         { title: "Tamanhos", cols: 2, controls: [
           range(OJ + "fontSize", "Tamanho do texto", 14, 30),
           range(OJ + "rowHeight", "Altura de cada jogo", 34, 72),
@@ -367,7 +487,7 @@
     },
     {
       id: "arbitragem", title: "Arbitragem e VAR", icon: "flag", preview: "/arte/informativos?demo=ref", reset: "arbitragem",
-      intro: "Fonte /arte/informativos (opcional): os cartões da arbitragem (árbitro, assistentes e 4º árbitro) e dos árbitros de vídeo. Os nomes e os botões de mostrar ficam em Partida → Arbitragem. A prévia mostra a arbitragem; use os botões da prévia para ver o VAR.",
+      intro: "Fonte /arte/informativos (opcional). Nomes e botões de mostrar ficam em Partida → Arbitragem.",
       groups: [
         { title: "Exibição", cols: 2, controls: [
           select(AR + "position", "Posição na tela", [
@@ -397,8 +517,8 @@
       ],
     },
     {
-      id: "estadio", title: "Estádio", icon: "image", preview: "/arte/informativos?demo=stadium", reset: "estadio",
-      intro: "Fonte /arte/informativos (opcional): cartão do estádio, com as fotos em slide e os dados que você preencher. Os dados, as fotos e o botão de mostrar ficam em Partida → Estádio.",
+      id: "estadio", title: "Estádio", sdLabel: true, icon: "image", preview: "/arte/informativos?demo=stadium", reset: "estadio",
+      intro: "Fonte /arte/informativos (opcional). Os dados e o botão de mostrar ficam na aba Partida (bloco do local). O nome (Estádio, Campo, Quadra…) também se troca lá.",
       groups: [
         { title: "Exibição", cols: 2, controls: [
           select(ES + "position", "Posição na tela", [
@@ -409,7 +529,7 @@
           select(ES + "layout", "Disposição", [{ v: "top", l: "Foto em cima, dados embaixo" }, { v: "side", l: "Foto ao lado dos dados" }]),
           select(ES + "introStyle", "Estilo de entrada", IN_STYLES),
           select(ES + "outroStyle", "Estilo de saída", OUT_STYLES),
-          { type: "text", path: ES + "title", label: "Título", placeholder: "ESTÁDIO" },
+          { type: "text", path: ES + "title", label: "Título", placeholder: "Vazio = usa o nome do local (Estádio, Campo, Quadra…)" },
           select(ES + "slideStyle", "Troca de foto", [{ v: "fade", l: "Esmaecer (fade)" }, { v: "slide", l: "Deslizar" }, { v: "zoom", l: "Zoom lento" }]),
           range(ES + "slideMs", "Tempo de cada foto", 2000, 15000, 500, "ms"),
           check(ES + "showDots", "Mostrar bolinhas da foto atual"),
@@ -496,7 +616,12 @@
 
   /* ---------- Gerador de HTML dos controles ---------- */
   const esc = App.escapeHtml;
+  const onlyAttr = (o) => (o ? ` data-only="${o.join(" ")}"` : "");
   function controlHtml(c) {
+    const h = controlHtml0(c);
+    return c.only ? h.replace(/^(<\w+)/, `$1${onlyAttr(c.only)}`) : h;
+  }
+  function controlHtml0(c) {
     const id = "ctl_" + c.path.replace(/\./g, "_");
     const wide = c.wide ? " ctl-wide" : "";
     if (c.type === "range") {
@@ -538,10 +663,10 @@
       pal = `<p class="muted small">Paletas prontas <span class="pal-name" data-pal-name="${g.palettes.key}"></span></p><div class="palette-row" data-palettes="${g.palettes.key}">${sw}</div>${tb}`;
     }
     const presets = g.presets
-      ? `<div class="row-gap preset-row" data-presets="${esc(g.presets.base)}">${g.presets.items.map((p, i) => `<button type="button" class="btn btn-sm" data-preset-index="${i}">${esc(p.label)}</button>`).join("")}</div>` : "";
+      ? `<div class="row-gap preset-row" data-presets="${esc(g.presets.base)}"${onlyAttr(g.presets.only)}>${g.presets.items.map((p, i) => `<button type="button" class="btn btn-sm" data-preset-index="${i}">${esc(p.label)}</button>`).join("")}</div>` : "";
     const actions = g.actions
-      ? `<div class="row-gap action-row">${g.actions.map((a) => `<button type="button" class="btn btn-sm" data-action="${esc(a.action)}" data-arg="${esc(a.arg || "")}">${esc(a.label)}</button>`).join("")}</div>` : "";
-    return `<div class="ctl-group"><h3>${esc(g.title)}</h3>${g.help ? `<p class="muted small">${esc(g.help)}</p>` : ""}
+      ? `<div class="row-gap action-row">${g.actions.map((a) => `<button type="button" class="btn btn-sm" data-action="${esc(a.action)}" data-arg="${esc(a.arg || "")}"${onlyAttr(a.only)}>${esc(a.label)}</button>`).join("")}</div>` : "";
+    return `<div class="ctl-group"${onlyAttr(g.only)}><h3>${esc(g.title)}</h3>${g.help ? `<p class="muted small">${esc(g.help)}</p>` : ""}
       <div class="ctl-grid cols-${g.cols || 2}">${g.controls.map(controlHtml).join("")}</div>${presets}${actions}${pal}</div>`;
   }
 
@@ -566,6 +691,7 @@
         else value = el.value;
         App.patch(path, value);
         App.controls.syncOne(root, el, value);
+        if (path.endsWith(".layout")) App.controls.applyOnly(root);
         afterChange && afterChange(path, value);
       };
       root.addEventListener("input", (e) => { if (e.target.matches("[data-path]") && e.target.type !== "checkbox" && e.target.tagName !== "SELECT") handle(e.target, false); });
@@ -582,6 +708,12 @@
       }
     },
 
+    /** Esconde o que não vale para o modelo de placar escolhido (data-only="classico fino ..."). */
+    applyOnly(root) {
+      const layout = App.getByPath(App.state, "customization.placar.layout") || "classico";
+      root.querySelectorAll("[data-only]").forEach((el) => { el.hidden = !el.dataset.only.split(" ").includes(layout); });
+    },
+
     /** Copia os valores do estado para os controles (sem mexer no que está em foco). */
     sync(root) {
       root.querySelectorAll("[data-path]").forEach((el) => {
@@ -591,6 +723,7 @@
         else if (document.activeElement !== el) el.value = value;
         App.controls.syncOne(root, el, value);
       });
+      App.controls.applyOnly(root);
     },
   };
 })();

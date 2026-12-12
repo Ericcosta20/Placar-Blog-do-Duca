@@ -63,8 +63,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? "OK   " : "FALHOU ") + m)
   ok(/Flamengo|Mandante|Cruzeiro/i.test(prev) || prev.length > 30, "prévia do resumo montada: " + prev.slice(0, 70));
   const [dl2] = await Promise.all([panel.waitForEvent("download"), panel.click("#sumTxtBtn")]);
   const txt = fs.readFileSync(await dl2.path(), "utf8"); ok(txt.length > 100 && dl2.suggestedFilename().endsWith(".txt"), "TXT do resumo baixado (" + dl2.suggestedFilename() + ")");
-  const [pop] = await Promise.all([ctx.waitForEvent("page"), panel.evaluate(() => { window.__printed = 0; document.querySelector("#sumPdfBtn").click(); })]);
-  await pop.waitForLoadState(); ok((await pop.content()).includes("sp-score") || (await pop.content()).includes("sum-paper"), "janela de impressão do resumo abriu"); await pop.close();
+  ok(await panel.evaluate(() => !document.querySelector("#sumPdfBtn")), "2.0: botão de PDF não existe mais (só TXT)");
 
   /* ---- desfazer funciona no motor do navegador ---- */
   await panel.evaluate(() => App.socket.emit("clock:setSeconds", 100)); await panel.waitForTimeout(300);

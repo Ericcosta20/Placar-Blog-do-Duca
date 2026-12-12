@@ -1,13 +1,14 @@
 /** ARTE (v4.0/v5.0): personalização das Browser Sources (gerada a partir de schema.js) + visuais salvos. */
 (() => {
   const { $, escapeHtml, socket } = App;
+  socket.on("eventos:testGoal:none", () => App.toast("Nenhum jogador do time tem foto ainda. Adicione em Times (coluna Foto).", "err", 4500));
   const sections = App.schema.sections;
   let current = App.store.get("arte_section", "placar");
   if (!sections.some((s) => s.id === current)) current = "placar";
   let builtFor = null;
 
   $("#arteNav").innerHTML = sections.map((s) =>
-    `<button data-sec="${s.id}">${App.ico(s.icon)}<span>${escapeHtml(s.title)}</span></button>`).join("");
+    `<button data-sec="${s.id}">${App.ico(s.icon)}<span${s.sdLabel ? " data-sd-label" : ""}>${escapeHtml(s.title)}</span></button>`).join("");
 
   /* ---------- Visuais salvos (v5.0) ---------- */
   const SLOTS = 3;
@@ -43,7 +44,7 @@
     const s = sections.find((x) => x.id === current);
     $("#arteBody").innerHTML = `
       <div class="arte-head">
-        <div><h2>${escapeHtml(s.title)}</h2><p class="muted">${escapeHtml(s.intro)}</p></div>
+        <div><h2${s.sdLabel ? " data-sd-label" : ""}>${escapeHtml(s.title)}</h2><p class="muted">${escapeHtml(s.intro)}</p></div>
         ${s.reset ? `<button class="btn btn-sm" id="arteReset">${App.ico("reset")}Restaurar padrão</button>` : ""}
       </div>
       <div class="ctl-groups">${s.custom === "visuais" ? (lastVisualsHtml = visualsHtml()) : s.custom === "modulos" ? App.modulosHtml() : App.controls.html(s)}</div>`;
@@ -60,6 +61,7 @@
     App.store.set("arte_section", id);
     buildSection();
     App.controls.sync($("#arteBody"));
+    App.applyStadiumLabel && App.applyStadiumLabel();
     const s = sections.find((x) => x.id === id);
     App.setPreview(s.preview);
   }
@@ -118,7 +120,35 @@
     }
     const act = e.target.closest("[data-action]");
     if (act) {
-      if (act.dataset.action === "testGoal") socket.emit("placar:testGoal", act.dataset.arg);
+      if (act.dataset.action === "testGoal") {
+        if (!App.state.modules.placar) App.toast("Ligue “Placar” em Módulos visíveis para ver o teste no OBS.", "err");
+        socket.emit("placar:testGoal", act.dataset.arg);
+      }
+      if (act.dataset.action === "testBall") socket.emit("others:alert", {});
+      if (act.dataset.action === "testGoalPhoto") {
+        if (!App.state.modules.eventos) App.toast("Ligue “Eventos” em Módulos visíveis para ver o teste no OBS.", "err");
+        else if (!App.state.customization.eventos.goalPhoto) App.toast("A opção “Usar a foto do jogador no gol” está desligada.", "err");
+        socket.emit("eventos:testGoal", act.dataset.arg);
+      }
+      if (act.dataset.action === "clearGoalBg") {
+        App.patch("customization.eventos.goalPhotoBgFile", ""); App.patch("customization.eventos.goalPhotoBg", "team");
+        window.PlacarPhotos.removeBg().catch(() => {});
+      }
+      if (act.dataset.action === "pickGoalBg") {
+        const inp = document.createElement("input"); inp.type = "file"; inp.accept = "image/png,image/jpeg,image/webp";
+        inp.onchange = async () => {
+          const f = inp.files[0]; if (!f) return;
+          try {
+            App.toast("Preparando a imagem de fundo…", "ok", 2000);
+            const r = await window.PlacarPhotos.prepare(f, { forceOpaque: true });
+            const v = Date.now();
+            await window.PlacarPhotos.putBg(r.dataUrl, v);
+            App.patch("customization.eventos.goalPhotoBgFile", String(v)); App.patch("customization.eventos.goalPhotoBg", "image");
+            App.toast("Imagem de fundo enviada e ativada.", "ok", 3200);
+          } catch (err) { App.toast(err.message || "Não consegui enviar a imagem.", "err", 5200); }
+        };
+        inp.click();
+      }
       if (act.dataset.action === "testSub") socket.emit("placar:testSub", act.dataset.arg);
       if (act.dataset.action === "testAdded") socket.emit("placar:testAdded");
       if (act.dataset.action === "testKick") socket.emit("penalty:testAlert", act.dataset.arg === "miss" ? "miss" : "goal");

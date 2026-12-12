@@ -1,0 +1,125 @@
+/* ===================================================================
+   v7.0 — NOVOS MODELOS DE PLACAR (Placar 1 "fino", Placar 2 "TV", Placar 3 "lateral")
+   Usa as mesmas variáveis de cor/fonte do placar atual (--placar-*), então as paletas valem para todos.
+   Nada aqui altera o modelo clássico (placar.css).
+   =================================================================== */
+.alt-root{
+  --alt-scale: 1;
+  --alt-home: var(--placar-home-accent, #0057ff);
+  --alt-away: var(--placar-away-accent, #0057ff);
+  --alt-bg: var(--placar-bg-rgba, rgba(12,15,20,1));
+  position: fixed; z-index: 5;
+  font-family: var(--placar-font, 'Montserrat', sans-serif);
+  color: var(--placar-text, #f5f6f8);
+  transform-origin: top left;
+  font-variant-numeric: tabular-nums;
+}
+.alt-root[hidden]{ display:none; }
+/* posição: horizontal vem de "Posição na tela" (a mesma do placar clássico) e vertical de altVPos */
+.alt-root{ top: 24px; }
+.alt-root.v-bottom{ top: auto; bottom: 24px; transform-origin: bottom left; }
+.alt-root.h-left{ left: 24px; }
+.alt-root.h-right{ right: 24px; left: auto; transform-origin: top right; }
+.alt-root.v-bottom.h-right{ transform-origin: bottom right; }
+.alt-root.h-center{ left: 50%; margin-left: 0; transform-origin: top center; }
+.alt-root.v-bottom.h-center{ transform-origin: bottom center; }
+.alt-root .alt-box{ transform: scale(var(--alt-scale)); transform-origin: inherit; }
+.alt-root.h-center .alt-box{ transform: translateX(-50%) scale(var(--alt-scale)); }
+
+.alt-box{ display:flex; flex-direction:column; align-items:stretch; gap:4px; }
+.alt-comp{
+  align-self: center; font-family: var(--placar-competition-font, inherit); font-weight: var(--placar-competition-weight, 700); opacity: var(--placar-competition-opacity, 1); letter-spacing:.1em; text-transform:uppercase;
+  font-size: 12px; color: var(--placar-competition-color, #dbe4ff); text-align:center; padding: 0 4px; white-space:nowrap;
+}
+.alt-comp[hidden]{ display:none; }
+.alt-bar{ display:flex; align-items:stretch; background: var(--alt-bg); border-radius: var(--placar-radius, 10px); overflow:hidden; box-shadow: 0 4px 14px rgba(0,0,0,.35); position:relative; }
+.alt-team{ display:flex; align-items:center; gap:8px; position:relative; min-width:0; }
+.alt-crest{ width: 1.5em; height: 1.5em; object-fit: contain; flex:none; }
+.alt-crest[hidden]{ display:none; }
+.alt-name{ font-weight: 800; letter-spacing:.04em; text-transform: uppercase; white-space: nowrap; overflow:hidden; text-overflow: clip; }
+.alt-num{ font-weight: 900; text-align:center; min-width: 1.3em; line-height:1; }
+.alt-stripe{ position:absolute; top:0; bottom:0; width:4px; background: var(--alt-home); }
+.alt-clock{ font-weight: 800; letter-spacing:.04em; white-space:nowrap; }
+.alt-added{ margin-left:4px; font-weight:900; color: var(--placar-added, #facc15); }
+.alt-added[hidden]{ display:none; }
+.alt-period{ font-weight: 800; letter-spacing:.1em; text-transform:uppercase; opacity:.8; white-space:nowrap; }
+.alt-period[hidden]{ display:none; }
+.alt-pen{ font-weight: 700; opacity:.85; }
+.alt-pen[hidden]{ display:none; }
+.alt-cards{ display:inline-flex; gap:2px; align-items:center; }
+.alt-card{ display:inline-block; width:.62em; height:.85em; border-radius:2px; }
+.alt-card.y{ background:#eab308; } .alt-card.r{ background:#ef4444; }
+
+/* ---------------- Placar 1 — FINO ---------------- */
+.alt-fino .alt-bar{ height: 30px; font-size: 15px; align-items:center; padding: 0 2px; }
+.alt-fino .alt-team{ padding: 0 10px; height:100%; }
+.alt-fino .alt-name{ font-size: 15px; }
+.alt-fino .alt-num{ font-size: 18px; background: var(--placar-accent, #0057ff); color: var(--placar-on-accent, #fff); height:100%; display:flex; align-items:center; justify-content:center; padding:0 8px; }
+.alt-fino .alt-clock{ font-size: 13px; padding: 0 10px; min-width: 3.4em; text-align:center; }
+.alt-fino .alt-cards{ font-size: 11px; }
+.alt-fino .alt-stripe{ display:none; }
+.alt-fino.expanded .alt-bar{ height: 38px; }
+.alt-fino.expanded .alt-name{ font-size: 17px; }
+.alt-fino.expanded .alt-num{ font-size: 21px; padding: 0 10px; }
+.alt-fino.expanded .alt-clock{ font-size: 14px; padding: 0 12px; }
+.alt-fino.expanded .alt-team{ padding: 0 12px; min-width: 0; }
+.alt-fino.expanded .alt-cards{ font-size: 12px; }
+.alt-fino.expanded .alt-comp{ font-size: 12px; }
+.alt-fino .alt-sub{ display:none; }
+.alt-fino.expanded .alt-sub{ display:flex; justify-content:center; font-size: 12px; }
+
+/* ---------------- Placar 2 — TV (escudo + tempo ao lado) ---------------- */
+.alt-tv .alt-bar{ height: 52px; font-size: 20px; align-items:center; }
+.alt-tv .alt-team{ padding: 0 14px; height:100%; min-width: 120px; }
+.alt-tv .alt-team.home{ padding-left: 18px; }
+.alt-tv .alt-team.away{ flex-direction: row-reverse; padding-right: 18px; }
+.alt-tv .alt-name{ font-size: 22px; }
+.alt-tv .alt-num{ font-size: 30px; min-width: 1.6em; height:100%; display:flex; align-items:center; justify-content:center; background: var(--placar-accent, #0057ff); color: var(--placar-on-accent, #fff); }
+.alt-tv .alt-stripe{ width: 5px; left:0; }
+.alt-tv .alt-team.away .alt-stripe{ left:auto; right:0; background: var(--alt-away); }
+.alt-tv .alt-side{ display:flex; flex-direction:column; justify-content:center; align-items:center; padding: 0 14px; height:100%; background: rgba(255,255,255,.07); min-width: 84px; }
+.alt-tv .alt-clock{ font-size: 20px; line-height:1.05; }
+.alt-tv .alt-period{ font-size: 10px; }
+.alt-tv .alt-cards{ font-size: 13px; }
+.alt-tv .alt-crest{ width: 36px; height: 36px; }
+
+/* ---------------- Placar 3 — LATERAL (bloco de canto, dois times empilhados) ---------------- */
+.alt-lateral .alt-box{ width: 250px; gap:0; }
+.alt-lateral .alt-comp{ align-self:stretch; background: var(--placar-accent, #0057ff); color: var(--placar-on-accent, #fff); border-radius: var(--placar-radius,10px) var(--placar-radius,10px) 0 0; padding: 5px 10px; font-size: 11px; text-align:left; overflow:hidden; text-overflow: ellipsis; }
+.alt-lateral .alt-stack{ display:flex; flex-direction:column; background: var(--alt-bg); border-radius: 0 0 var(--placar-radius,10px) var(--placar-radius,10px); overflow:hidden; box-shadow: 0 4px 14px rgba(0,0,0,.35); }
+.alt-lateral.no-comp .alt-stack{ border-radius: var(--placar-radius,10px); }
+.alt-lateral .alt-row{ display:flex; align-items:center; gap:8px; height: 40px; padding: 0 0 0 12px; position:relative; }
+.alt-lateral .alt-row + .alt-row{ border-top: 1px solid rgba(255,255,255,.08); }
+.alt-lateral .alt-row .alt-stripe{ left:0; width:4px; }
+.alt-lateral .alt-row.away .alt-stripe{ background: var(--alt-away); }
+.alt-lateral .alt-name{ font-size: 18px; flex:1; }
+.alt-lateral .alt-crest{ width: 28px; height: 28px; }
+.alt-lateral .alt-num{ font-size: 24px; width: 46px; height:100%; display:flex; align-items:center; justify-content:center; background: var(--placar-accent, #0057ff); color: var(--placar-on-accent, #fff); }
+.alt-lateral .alt-foot{ display:flex; align-items:center; justify-content:space-between; gap:8px; padding: 5px 12px; background: rgba(255,255,255,.07); font-size: 14px; }
+.alt-lateral .alt-clock{ font-size: 16px; }
+.alt-lateral .alt-period{ font-size: 10px; }
+.alt-lateral .alt-cards{ font-size: 11px; }
+
+/* ---------------- destaque simples de gol (sem crescer o bloco) ---------------- */
+.alt-hl .alt-num.goal-hl{ animation: altNumHl var(--alt-goal-ms, 3000ms) ease both; }
+@keyframes altNumHl{
+  0%   { background: var(--alt-hl, #22c55e); color: var(--alt-hl-on, #04210e); }
+  85%  { background: var(--alt-hl, #22c55e); color: var(--alt-hl-on, #04210e); }
+  100% { background: var(--placar-accent, #0057ff); color: var(--placar-on-accent, #fff); }
+}
+.alt-hl .alt-team.goal-hl .alt-name, .alt-hl .alt-row.goal-hl .alt-name{ animation: altNameHl var(--alt-goal-ms, 3000ms) ease both; }
+@keyframes altNameHl{ 0%,85%{ color: var(--alt-hl, #22c55e); } 100%{ color: inherit; } }
+
+/* ---------------- entrada/saída (só ao ligar/desligar; nunca ao carregar) ---------------- */
+.alt-root.in-fade .alt-box{ animation: altFadeIn .5s ease both; }
+.alt-root.out-fade .alt-box{ animation: altFadeOut .4s ease both; }
+.alt-root.in-slide .alt-box{ animation: altSlideIn .55s cubic-bezier(.2,.9,.3,1) both; }
+.alt-root.out-slide .alt-box{ animation: altSlideOut .4s ease both; }
+@keyframes altFadeIn{ from{ opacity:0; } to{ opacity:1; } }
+@keyframes altFadeOut{ from{ opacity:1; } to{ opacity:0; } }
+@keyframes altSlideIn{ from{ opacity:0; margin-top:-28px; } to{ opacity:1; margin-top:0; } }
+@keyframes altSlideOut{ from{ opacity:1; margin-top:0; } to{ opacity:0; margin-top:-28px; } }
+.alt-root.v-bottom.in-slide .alt-box{ animation-name: altSlideInUp; }
+.alt-root.v-bottom.out-slide .alt-box{ animation-name: altSlideOutUp; }
+@keyframes altSlideInUp{ from{ opacity:0; margin-bottom:-28px; } to{ opacity:1; margin-bottom:0; } }
+@keyframes altSlideOutUp{ from{ opacity:1; margin-bottom:0; } to{ opacity:0; margin-bottom:-28px; } }

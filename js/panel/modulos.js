@@ -24,11 +24,24 @@
         { label: "Relógio", ...mod("relogio") },
         { label: "Nome dos times", ...mod("nomesTimes") },
         { label: "Nome do campeonato", ...mod("campeonato") },
-        { kind: "seg", label: "Tamanho", opts: [["0", "Maior"], ["1", "Compacto"]],
+        { kind: "seg", label: "Modelo", opts: [["classico", "Clássico"], ["fino", "Placar 1"], ["tv", "Placar 2"], ["lateral", "Placar 3"]],
+          get: (s) => s.customization.placar.layout || "classico", set: (v) => App.patch("customization.placar.layout", v) },
+        { kind: "seg", label: "Placar 1", opts: [["0", "Fino"], ["1", "Aumentado"]],
+          get: (s) => (s.customization.placar.altExpanded ? "1" : "0"), set: (v) => App.patch("customization.placar.altExpanded", v === "1") },
+        { kind: "seg", label: "Tamanho (Clássico)", opts: [["0", "Maior"], ["1", "Compacto"]],
           get: (s) => (s.customization.placar.compact ? "1" : "0"), set: (v) => App.patch("customization.placar.compact", v === "1") },
       ] },
     { id: "eventos", name: "Eventos e linha do tempo", hint: "Fontes /arte/eventos e /arte/linha-do-tempo",
       main: mod("eventos"), subs: [] },
+    { id: "inicio", name: "Cartão de início de jogo", hint: "Fonte /arte/inicio-de-jogo — times, estádio, data e horário",
+      main: { get: (s) => !!(s.match.startCard && s.match.startCard.visible), set: (v) => socket.emit("startcard:setVisible", v) }, subs: [] },
+    { id: "campo", name: "Campo tático", hint: "Fonte /arte/campo — formação, jogadores e técnico (time escolhido na aba Escalação)",
+      main: { get: (s) => !!(s.match.fieldCard && s.match.fieldCard.visible), set: (v) => socket.emit("fieldcard:set", { visible: v }) },
+      subs: [
+        { kind: "seg", label: "Time", opts: [["home", "Mandante"], ["away", "Visitante"]],
+          get: (s) => (s.match.fieldCard && s.match.fieldCard.side) || "home", set: (v) => socket.emit("fieldcard:set", { side: v }) },
+        { label: "Reservas ao lado", get: (s) => !!(s.match.fieldCard && s.match.fieldCard.bench), set: (v) => socket.emit("fieldcard:set", { bench: v }) },
+      ] },
     { id: "fim", name: "Cartão de fim de jogo", hint: "Fonte /arte/fim-de-jogo — placar final e autores dos gols",
       main: { get: (s) => !!(s.match.finalCard && s.match.finalCard.visible), set: (v) => socket.emit("finalcard:setVisible", v) }, subs: [] },
     { id: "penaltis", name: "Pênaltis", hint: "Fonte /arte/penaltis — a disputa de pênaltis",
@@ -46,7 +59,7 @@
       subs: [
         { label: "Árbitros de vídeo (VAR)", get: (s) => !!(s.officials && s.officials.varVisible), set: (v) => socket.emit("officials:setVisible", { which: "var", visible: v }) },
       ] },
-    { id: "estadio", name: "Estádio", hint: "Fonte /arte/informativos — ficha e fotos",
+    { id: "estadio", name: "Estádio", sdLabel: true, hint: "Fonte /arte/informativos — ficha do local",
       main: { get: (s) => !!(s.stadium && s.stadium.visible), set: (v) => socket.emit("stadium:setVisible", v) }, subs: [] },
   ];
 
@@ -54,14 +67,14 @@
   const reg = (it) => { items.push(it); return items.length - 1; };
 
   const sw = (it, cls) => `<label class="switch ${cls}"><input type="checkbox" data-m="${reg(it)}"><i></i>
-      <span class="switch-text"><b>${esc(it.label || it.name)}</b>${it.hint ? `<small>${esc(it.hint)}</small>` : ""}</span></label>`;
+      <span class="switch-text"><b${it.sdLabel ? " data-sd-label" : ""}>${esc(it.label || it.name)}</b>${it.hint ? `<small>${esc(it.hint)}</small>` : ""}</span></label>`;
   const seg = (it) => `<div class="mod-seg"><span class="muted small">${esc(it.label)}</span>
       <div class="seg seg-sm" data-m="${reg(it)}">${it.opts.map(([v, l]) => `<button type="button" data-v="${v}">${esc(l)}</button>`).join("")}</div></div>`;
 
   App.modulosHtml = () => {
     items.length = 0;
     const cards = MODS.map((m) => {
-      const main = sw({ ...m.main, name: m.name, hint: m.hint, kind: "switch" }, "mod-main");
+      const main = sw({ ...m.main, name: m.name, sdLabel: m.sdLabel, hint: m.hint, kind: "switch" }, "mod-main");
       const subs = m.subs.length
         ? `<div class="mod-subs">${m.subs.map((x) => (x.kind === "seg" ? seg(x) : sw(x, "switch-sm"))).join("")}</div>` : "";
       return `<div class="mod-card" data-mod-id="${m.id}">${main}${subs}</div>`;

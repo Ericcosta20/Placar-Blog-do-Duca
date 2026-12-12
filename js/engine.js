@@ -1,4 +1,4 @@
-/* Placar App 1.1 — motor (gerado por build-engine.js a partir de engine-src/). Não edite este arquivo. */
+/* Placar App 2.0 — motor (gerado por build-engine.js a partir de engine-src/). Não edite este arquivo. */
 (() => {
   var __getOwnPropNames = Object.getOwnPropertyNames;
   var __commonJS = (cb, mod) => function __require() {
@@ -135,8 +135,11 @@
         record: 60,
         surface: 40,
         dimensions: 20,
-        attendance: 20
+        attendance: 20,
+        label: 20
+        // Placar App 2.0 — como chamar o local: Estádio, Campo, Quadra, Ginásio… (vale no painel e nas artes)
       };
+      var DEFAULT_LABEL = "Est\xE1dio";
       var str = (v, n) => String(v == null ? "" : v).replace(/[\u0000-\u001f]/g, " ").trim().slice(0, n);
       var uid = () => "p" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
       function getDefaultStadium() {
@@ -144,6 +147,7 @@
         Object.keys(FIELDS).forEach((k) => {
           s[k] = "";
         });
+        s.label = DEFAULT_LABEL;
         return s;
       }
       function ensureDir() {
@@ -156,6 +160,7 @@
         Object.keys(FIELDS).forEach((k) => {
           out[k] = str(r[k], FIELDS[k]);
         });
+        out.label = out.label || DEFAULT_LABEL;
         out.photos = (Array.isArray(r.photos) ? r.photos : []).slice(0, MAX_PHOTOS).map((p) => ({
           id: str(p && p.id, 20) || uid(),
           file: path.basename(str(p && p.file, 80)),
@@ -206,6 +211,7 @@
           Object.keys(FIELDS).forEach((k) => {
             if (k in patch) d[k] = str(patch[k], FIELDS[k]);
           });
+          if (!d.label) d.label = DEFAULT_LABEL;
           commit();
         });
         socket.on("stadium:setVisible", (v) => {
@@ -232,8 +238,8 @@
           commit();
         });
         socket.on("stadium:clear", () => {
-          const v = D().visible;
-          S().stadium = { ...getDefaultStadium(), visible: v };
+          const v = D().visible, l = D().label;
+          S().stadium = { ...getDefaultStadium(), visible: v, label: l || DEFAULT_LABEL };
           commit();
         });
       }
@@ -255,8 +261,13 @@
           benchIds: [],
           // Estatísticas por jogador NESTA partida (não altera o cadastro do time)
           // { [playerId]: { yellowCards, redCards, goals, substituted, enteredGame } }
-          lineupStats: {}
+          lineupStats: {},
+          // v7.0 — CAMPO TÁTICO: formação escolhida e quem ocupa cada vaga (ids na ordem das vagas; ver public/js/formations.js)
+          formation: { id: "", slots: [] }
         };
+      }
+      function getDefaultFieldCard() {
+        return { visible: false, side: "home", bench: false };
       }
       function getDefaultShootout() {
         return {
@@ -273,6 +284,9 @@
         };
       }
       function getDefaultFinalCard() {
+        return { visible: false };
+      }
+      function getDefaultStartCard() {
         return { visible: false };
       }
       var DEFAULT_CLUBS = [
@@ -372,7 +386,14 @@
             gameName: "",
             competition: "",
             round: "",
-            matchDate: ""
+            matchDate: "",
+            // v7.0 — usados pelo cartão de início de jogo (todos opcionais)
+            kickoff: "",
+            // horário, ex.: "19h30"
+            startInfo1: "",
+            // linhas livres de informação (ex.: "Transmissão ao vivo — Blog do Duca")
+            startInfo2: "",
+            startInfo3: ""
           },
           match: {
             home: getDefaultMatchSide(),
@@ -411,7 +432,11 @@
             // v4.1 — disputa de pênaltis (módulo à parte; NÃO altera o placar da partida)
             shootout: getDefaultShootout(),
             // v5.0 — cartão de fim de jogo (placar final + autores dos gols)
-            finalCard: getDefaultFinalCard()
+            finalCard: getDefaultFinalCard(),
+            // v7.0 — cartão de início de jogo
+            startCard: getDefaultStartCard(),
+            // v7.0 — campo tático no OBS (/arte/campo)
+            fieldCard: getDefaultFieldCard()
           },
           // Visibilidade independente de cada módulo na arte (Browser Source)
           // Alterado em tempo real pela aba "Arte" -> reflete instantaneamente no
@@ -479,55 +504,6 @@
             // ícone de substituição na linha de quem entrou (junto com gol e cartões)
             subMarkerShowOut: true,
             // mostra também o número de quem saiu ao lado do ícone
-            // ===== v5.2 — SONS (tocados pela Browser Source /arte/audio) =====
-            // Campos simples de propósito: dá para ajustar tudo pelo mesmo settings:patch do resto.
-            // Src = "preset:<id>" (sons sugeridos) | "user:<arquivo>" (data/audio) | "" (nenhum).
-            audio: {
-              autoEnabled: true,
-              // chave geral dos sons automáticos (gol, substituição, cartões, gol anulado)
-              masterVolume: 80,
-              // % — volume geral (vale também para os botões de soundpad)
-              golOn: true,
-              golSrc: "preset:gol-buzina-torcida",
-              golVol: 100,
-              subOn: true,
-              subSrc: "preset:sub-sino-duplo",
-              subVol: 90,
-              yellowOn: true,
-              yellowSrc: "preset:amarelo-apito",
-              yellowVol: 90,
-              redOn: true,
-              redSrc: "preset:vermelho-apito-longo",
-              redVol: 90,
-              annulOn: true,
-              annulSrc: "preset:anulado-buzina-descendente",
-              annulVol: 90,
-              // botões de soundpad (aparecem na aba Partida) — nome, som e volume de cada um
-              pad1Label: "Buzina",
-              pad1Src: "preset:buzina",
-              pad1Vol: 90,
-              pad2Label: "Torcida",
-              pad2Src: "preset:torcida",
-              pad2Vol: 90,
-              pad3Label: "Apito final",
-              pad3Src: "preset:apito-final",
-              pad3Vol: 90,
-              pad4Label: "Palmas",
-              pad4Src: "preset:palmas",
-              pad4Vol: 100,
-              pad5Label: "Sirene",
-              pad5Src: "preset:sirene",
-              pad5Vol: 80,
-              pad6Label: "Tambor",
-              pad6Src: "preset:tambor",
-              pad6Vol: 90,
-              pad7Label: "Suspense",
-              pad7Src: "preset:suspense",
-              pad7Vol: 90,
-              pad8Label: "Vinheta",
-              pad8Src: "preset:vinheta",
-              pad8Vol: 90
-            },
             introStyle: "cascade",
             // entrada ao ligar o módulo: 'cascade' | 'slide' | 'fade' | 'none'
             outroEnabled: true,
@@ -619,8 +595,30 @@
               // 'event' (aparece a cada substituição) | 'always' (fica no ar depois da 1ª) | 'off'
               subCounterMax: 5,
               // substituições permitidas por time
-              subCounterExtraMs: 1500
+              subCounterExtraMs: 1500,
               // quanto tempo fica na tela depois do aviso de substituição (modo 'event')
+              // ===== v7.0 — NOVOS MODELOS DE PLACAR (o modelo atual continua sendo o "classico", intacto) =====
+              // Os modelos novos usam fonte, cores, fundo, arredondamento, posição horizontal e "usar cores dos times" acima.
+              layout: "classico",
+              // 'classico' (o de sempre) | 'fino' (Placar 1) | 'tv' (Placar 2) | 'lateral' (Placar 3)
+              altExpanded: false,
+              // Placar 1: false = fininho (siglas); true = aumentado (nomes inteiros, campeonato, período)
+              altScale: 100,
+              // % — tamanho geral dos modelos novos
+              altVPos: "top",
+              // 'top' | 'bottom' (a posição horizontal é a mesma "Posição na tela" acima)
+              altShowCrest: true,
+              // Placar 2 e 3: escudo do time
+              altShowCompetition: true,
+              // campeonato (Placar 1 aumentado e Placar 3)
+              altGoalFx: true,
+              // destaque simples quando o placar muda (sem crescer/animar o bloco todo)
+              altGoalColor: "#22c55e",
+              // v7.1: cor do destaque (troca sozinha se ficar igual à cor do time)
+              altGoalMs: 3e3,
+              // quanto tempo o destaque fica
+              altIntro: "fade"
+              // entrada ao ligar o placar: 'fade' | 'slide' | 'none'
             },
             // ===== PERSONALIZAÇÃO DA FONTE DE EVENTOS ANIMADOS (v3.0/v3.2) =====
             // Browser Source própria (/arte/eventos), separada do placar. Não é
@@ -652,7 +650,27 @@
               subColor: "#0ea5e9",
               // v4.1 — substituição mostra ENTRA (verde) e SAI (vermelho) em linhas separadas
               subInColor: "#22c55e",
-              subOutColor: "#ef4444"
+              subOutColor: "#ef4444",
+              // v7.2 — GOL COM FOTO DO JOGADOR (só no gol; sem foto cadastrada usa o cartão de sempre)
+              goalPhoto: true,
+              // usar a foto no evento de gol
+              goalPhotoPosition: "bottom-left",
+              // 'bottom-left' | 'bottom-center' | 'bottom-right' | 'center' | 'top-center'
+              goalPhotoDurationMs: 6e3,
+              goalPhotoIntro: "rise",
+              // 'rise' | 'slide' | 'fade' | 'pop' | 'none'
+              goalPhotoHeight: 340,
+              // altura da foto em px (largura = 4:5)
+              goalPhotoNameSize: 56,
+              goalPhotoBg: "team",
+              // fundo atrás de fotos recortadas: 'team' | 'solid' | 'image'
+              goalPhotoBgColor: "#1b2336",
+              goalPhotoBgFile: "",
+              // imagem de fundo enviada (data/goalbg)
+              goalPhotoShowTeam: true,
+              goalPhotoShowCrest: true,
+              goalPhotoShowNumber: true,
+              goalPhotoShowMinute: true
             },
             // ===== PERSONALIZAÇÃO DA LINHA DO TEMPO (v3.2) =====
             // Browser Source própria (/arte/linha-do-tempo) — PERMANENTE, diferente
@@ -779,6 +797,15 @@
               autoAlert: false,
               // gol lançado em outro jogo aparece sozinho por alguns segundos, mesmo com a lista fora do ar
               alertMs: 7e3,
+              // v7.0 — aviso da BOLINHA ("gol em outro jogo"): bolinha rola, o som toca e o nome do time sobe
+              ballPosition: "top-center",
+              // posição do aviso na tela (mesmas posições do cartão)
+              ballMs: 4500,
+              // quanto tempo o aviso fica na tela
+              ballText: "GOL EM OUTRO JOGO",
+              // texto antes de escolher o jogo
+              ballShowScore: true,
+              // mostra o placar do jogo depois de escolher
               introStyle: "cascade",
               outroStyle: "fade"
             },
@@ -820,7 +847,8 @@
               bgOpacity: 94,
               accentColor: "#0057ff",
               textColor: "#f5f6f8",
-              title: "EST\xC1DIO",
+              title: "",
+              // vazio = usa o nome escolhido para o local (Estádio, Campo, Quadra…) — Partida → bloco do local
               slideMs: 5e3,
               // tempo de cada foto
               slideStyle: "fade",
@@ -859,11 +887,72 @@
               // v6.1 — entrada: classic|fade|slide|slide-right|rise|drop|zoom|pop|flip|spin|blur|wipe|wipe-down|bounce|none
               outroStyle: "classic"
               // v6.1 — saída: classic|fade|slide|slide-right|rise|drop|zoom|pop|flip|spin|blur|wipe|wipe-down|none
+            },
+            // ===== v7.0 — CARTÃO DE INÍCIO DE JOGO (/arte/inicio-de-jogo) =====
+            // Mesmo visual do cartão de fim de jogo. Opcional: só aparece quando você liga "Cartão de início de jogo" na aba Partida.
+            // ===== v7.0 — CAMPO TÁTICO (/arte/campo): um time por vez, com formação, técnico e (opcional) reservas ao lado =====
+            campo: {
+              fontFamily: "Montserrat",
+              position: "center",
+              width: 1180,
+              // largura do campo (px)
+              nameSize: 20,
+              circleSize: 62,
+              // tamanho da bolinha do jogador (px)
+              borderRadius: 18,
+              bgColor: "#0c0f14",
+              bgOpacity: 95,
+              accentColor: "#0057ff",
+              textColor: "#f5f6f8",
+              pitchStyle: "auto",
+              // 'auto' (campo ou quadra conforme a formação) | 'campo' | 'quadra' | 'escuro'
+              pitchColor: "#1f7a3a",
+              // cor do gramado (campo)
+              quadraColor: "#1d5fb0",
+              // cor da quadra de futsal (v7.1: azul, separada do gramado)
+              showCrest: true,
+              showCoach: true,
+              showFormation: true,
+              showNumbers: true,
+              showCards: true,
+              // cartões amarelo/vermelho ao lado do jogador
+              useTeamColors: true,
+              // camisa na cor principal do time (senão, cor de destaque)
+              benchTitle: "RESERVAS",
+              introStyle: "classic",
+              outroStyle: "classic"
+            },
+            inicioDeJogo: {
+              fontFamily: "Montserrat",
+              position: "center",
+              title: "HOJE TEM JOGO",
+              width: 860,
+              nameSize: 26,
+              infoSize: 20,
+              borderRadius: 16,
+              bgColor: "#0c0f14",
+              bgOpacity: 95,
+              accentColor: "#0057ff",
+              textColor: "#f5f6f8",
+              useTeamColors: true,
+              showCrest: true,
+              showCompetition: true,
+              // campeonato / rodada
+              showStadium: true,
+              // nome e cidade do estádio (aba Partida → Estádio)
+              showDate: true,
+              // data da partida (Configurações)
+              showKickoff: true,
+              // horário
+              showInfo: true,
+              // linhas de informação extra
+              introStyle: "classic",
+              outroStyle: "classic"
             }
           }
         };
       }
-      module.exports = { getDefaultState, getDefaultMatchSide, getDefaultShootout, getDefaultFinalCard, getDefaultLeague, getDefaultOthers, getDefaultOfficials, getDefaultZones, DEFAULT_CLUBS };
+      module.exports = { getDefaultState, getDefaultMatchSide, getDefaultShootout, getDefaultFinalCard, getDefaultStartCard, getDefaultFieldCard, getDefaultLeague, getDefaultOthers, getDefaultOfficials, getDefaultZones, DEFAULT_CLUBS };
     }
   });
 
@@ -1066,18 +1155,39 @@
           while (seen.has(pid)) pid = newPlayerId();
           seen.add(pid);
           const num = parseInt(p.number, 10);
-          return {
+          const out = {
             ...p,
             id: pid,
             number: Number.isFinite(num) ? num : 0,
             name: String(p.name == null ? "" : p.name),
             position: String(p.position == null ? "" : p.position)
           };
+          const ph = sanitizePhoto(p.photo);
+          if (ph) out.photo = ph;
+          else delete out.photo;
+          return out;
         });
         merged.name = String(merged.name || "");
         if (!/^data:image\/(png|jpe?g|webp|gif);base64,/i.test(String(merged.crestDataUrl || ""))) merged.crestDataUrl = "";
         merged.shortName = String(merged.shortName || "");
         return merged;
+      }
+      var clampNum = (v, a, b, d) => {
+        const n = Number(v);
+        return Number.isFinite(n) ? Math.max(a, Math.min(b, n)) : d;
+      };
+      function sanitizeFraming(src) {
+        return { cutout: !!(src && src.cutout), zoom: clampNum(src && src.zoom, 100, 300, 100), x: clampNum(src && src.x, 0, 100, 50), y: clampNum(src && src.y, 0, 100, 50) };
+      }
+      function sanitizePhoto(ph) {
+        if (!ph || typeof ph !== "object") return null;
+        const v = Number(ph.v);
+        if (!Number.isFinite(v) || v <= 0) return null;
+        return { ...sanitizeFraming(ph), v };
+      }
+      var publicTeam = (t) => t;
+      function listTeamsPublic() {
+        return listTeams();
       }
       function generateId(name) {
         ensureTeamsDir();
@@ -1130,12 +1240,28 @@
         let id = sanitizeId(team.id);
         if (!id) id = generateId(team.name);
         const existing = getTeam(id) || defaultTeam(id, team.name);
+        const oldPhotos = new Map((existing.players || []).filter((p) => p && p.photo && p.photo.v).map((p) => [String(p.id), p.photo]));
+        const players = (Array.isArray(team.players) ? team.players : existing.players || []).map((p) => {
+          if (!p || typeof p !== "object") return p;
+          const inc = p.photo;
+          if (inc === null) {
+            const { photo, ...rest } = p;
+            return rest;
+          }
+          if (inc && inc.v) return p;
+          const old = oldPhotos.get(String(p.id));
+          if (!old) {
+            const { photo, ...rest } = p;
+            return rest;
+          }
+          return { ...p, photo: { ...old, ...inc ? sanitizeFraming(inc) : {} } };
+        });
         const merged = normalizeTeam(
           {
             ...existing,
             ...team,
             id,
-            players: Array.isArray(team.players) ? team.players : existing.players
+            players
           },
           id
         );
@@ -1163,6 +1289,8 @@
       module.exports = {
         TEAMS_DIR,
         listTeams,
+        listTeamsPublic,
+        publicTeam,
         getTeam,
         saveTeam,
         deleteTeam,
@@ -1461,6 +1589,18 @@
           commit();
           if (d > 0) io2.emit("others:goal", { id: g.id, side: side === "away" ? "away" : "home" });
         });
+        socket.on("others:alert", (d = {}) => {
+          d = d && typeof d === "object" ? d : {};
+          const g = d.id ? gameById(d.id) : null;
+          const side = d.side === "away" ? "away" : "home";
+          if (g && d.addScore) {
+            const key = side === "away" ? "awayScore" : "homeScore";
+            g[key] = Math.max(0, g[key] + 1);
+            if (g.status === "scheduled") g.status = "live";
+            commit();
+          }
+          io2.emit("others:ball", { id: g ? g.id : null, side: g ? side : null, at: Date.now() });
+        });
         socket.on("others:removeGame", (id) => {
           O().games = O().games.filter((g) => g.id !== id);
           commit();
@@ -1596,7 +1736,7 @@
     "engine-src/server/persistence.js"(exports, module) {
       var fs2 = require_fs();
       var path = require_path();
-      var { getDefaultState, getDefaultMatchSide, getDefaultFinalCard } = require_defaultState();
+      var { getDefaultState, getDefaultMatchSide, getDefaultFinalCard, getDefaultStartCard, getDefaultFieldCard } = require_defaultState();
       var informativos = require_informativos();
       var stadium = require_stadium();
       var teamsStore = require_teamsStore();
@@ -1634,7 +1774,8 @@
           linhaDoTempo: { ...defaults.linhaDoTempo, ...sc.linhaDoTempo || {} },
           penaltis: { ...defaults.penaltis, ...sc.penaltis || {} },
           fimDeJogo: { ...defaults.fimDeJogo, ...sc.fimDeJogo || {} },
-          audio: { ...defaults.audio, ...sc.audio || {} },
+          inicioDeJogo: { ...defaults.inicioDeJogo, ...sc.inicioDeJogo || {} },
+          campo: { ...defaults.campo, ...sc.campo || {} },
           classificacao: { ...defaults.classificacao, ...sc.classificacao || {} },
           outrosJogos: { ...defaults.outrosJogos, ...sc.outrosJogos || {} },
           arbitragem: { ...defaults.arbitragem, ...sc.arbitragem || {} },
@@ -1667,7 +1808,9 @@
             events,
             statusLabel: ["intervalo", "fim"].includes(savedMatch.statusLabel) ? savedMatch.statusLabel : null,
             shootout: shootout.normalize(savedMatch.shootout),
-            finalCard: { ...getDefaultFinalCard(), visible: !!(savedMatch.finalCard && savedMatch.finalCard.visible) }
+            finalCard: { ...getDefaultFinalCard(), visible: !!(savedMatch.finalCard && savedMatch.finalCard.visible) },
+            startCard: { ...getDefaultStartCard(), visible: !!(savedMatch.startCard && savedMatch.startCard.visible) },
+            fieldCard: { ...getDefaultFieldCard(), ...savedMatch.fieldCard || {}, side: savedMatch.fieldCard && savedMatch.fieldCard.side === "away" ? "away" : "home" }
           },
           customization: {
             ...defaults.customization,
@@ -1678,7 +1821,8 @@
             linhaDoTempo: { ...defaults.customization.linhaDoTempo, ...sc.linhaDoTempo || {} },
             penaltis: { ...defaults.customization.penaltis, ...sc.penaltis || {} },
             fimDeJogo: { ...defaults.customization.fimDeJogo, ...sc.fimDeJogo || {} },
-            audio: { ...defaults.customization.audio, ...sc.audio || {} },
+            inicioDeJogo: { ...defaults.customization.inicioDeJogo, ...sc.inicioDeJogo || {} },
+            campo: { ...defaults.customization.campo, ...sc.campo || {} },
             classificacao: { ...defaults.customization.classificacao, ...sc.classificacao || {} },
             outrosJogos: { ...defaults.customization.outrosJogos, ...sc.outrosJogos || {} },
             arbitragem: { ...defaults.customization.arbitragem, ...sc.arbitragem || {} },
@@ -1848,7 +1992,7 @@
         if (io2) io2.emit("state:sync", currentState);
       }
       function broadcastTeams() {
-        if (io2) io2.emit("teams:sync", teamsStore.listTeams());
+        if (io2) io2.emit("teams:sync", teamsStore.listTeamsPublic());
       }
       function commit() {
         broadcastState();
@@ -1873,138 +2017,92 @@
     }
   });
 
-  // engine-src/server/audio.js
-  var require_audio = __commonJS({
-    "engine-src/server/audio.js"(exports, module) {
-      var fs2 = require_fs();
-      var path = require_path();
-      var { DATA_DIR } = require_persistence();
-      var USER_DIR = path.join(DATA_DIR, "audio");
-      var EXTS = [".mp3", ".wav", ".ogg", ".m4a", ".aac", ".webm"];
-      var MAX_BYTES = 12 * 1024 * 1024;
-      var MAX_FILES = 60;
-      var PRESETS = [
-        { id: "gol-buzina-torcida", name: "Buzina + torcida", cue: "gol", desc: "Buzina de est\xE1dio com a torcida explodindo (5 s)" },
-        { id: "gol-torcida", name: "Torcida explodindo", cue: "gol", desc: "S\xF3 a torcida, com pancada de graves no in\xEDcio (5,5 s)" },
-        { id: "gol-sino", name: "Sino de gol", cue: "gol", desc: "Sequ\xEAncia de sinos subindo + festa curta (3,4 s)" },
-        { id: "sub-sino-duplo", name: "Sino duplo", cue: "sub", desc: "Dois toques de sino, limpo e discreto (1,7 s)" },
-        { id: "sub-bip", name: "Bip de painel", cue: "sub", desc: "Bips curtos, como painel eletr\xF4nico do quarto \xE1rbitro (0,8 s)" },
-        { id: "sub-passagem", name: "Passagem + toque", cue: "sub", desc: "Varredura r\xE1pida e um toque de sino (1,5 s)" },
-        { id: "amarelo-apito", name: "Apito curto", cue: "yellow", desc: "Um apito seco (0,45 s)" },
-        { id: "amarelo-alerta", name: "Apito + alerta", cue: "yellow", desc: "Apito e dois bips de alerta (1 s)" },
-        { id: "amarelo-toque", name: "Toque seco", cue: "yellow", desc: "Dois toques secos, sem apito (0,6 s)" },
-        { id: "vermelho-apito-longo", name: "Apito longo", cue: "red", desc: "Apito curto e um longo (1,7 s)" },
-        { id: "vermelho-buzina-grave", name: "Buzina grave", cue: "red", desc: "Buzina grave e pesada (1,4 s)" },
-        { id: "vermelho-sirene", name: "Sirene curta", cue: "red", desc: "Sirene subindo e descendo (1,5 s)" },
-        { id: "anulado-buzina-descendente", name: "Buzina descendente", cue: "annul", desc: "Buzina que desce de tom, como \u201Cn\xE3o valeu\u201D (1,3 s)" },
-        { id: "anulado-erro", name: "Erro (bu-bum)", cue: "annul", desc: "Dois tons graves descendo (1,3 s)" },
-        { id: "anulado-apito-triplo", name: "Apito triplo", cue: "annul", desc: "Dois apitos curtos e um longo (1,3 s)" },
-        { id: "buzina", name: "Buzina", cue: "pad", desc: "Buzina curta (1 s)" },
-        { id: "torcida", name: "Torcida", cue: "pad", desc: "Torcida em ambiente, entra e sai suave (7 s)" },
-        { id: "apito-final", name: "Apito final", cue: "pad", desc: "Dois apitos curtos e um longo (2,4 s)" },
-        { id: "palmas", name: "Palmas", cue: "pad", desc: "Palmas de plateia (4 s)" },
-        { id: "sirene", name: "Sirene", cue: "pad", desc: "Sirene de alerta (2,2 s)" },
-        { id: "tambor", name: "Tambor", cue: "pad", desc: "Batida de bumbo e caixa (4 s)" },
-        { id: "suspense", name: "Suspense", cue: "pad", desc: "Som subindo, para criar expectativa (3,2 s)" },
-        { id: "vinheta", name: "Vinheta", cue: "pad", desc: "Sequ\xEAncia de sinos, para abrir um quadro (2,4 s)" }
-      ];
-      var PRESET_IDS = new Set(PRESETS.map((p) => p.id));
-      var CUES = ["gol", "sub", "yellow", "red", "annul"];
-      var PAD_COUNT = 8;
-      function ensureDir() {
-        if (!fs2.existsSync(USER_DIR)) fs2.mkdirSync(USER_DIR, { recursive: true });
-      }
-      function safeFileName(name) {
-        const ext = path.extname(String(name || "")).toLowerCase();
-        const base = path.basename(String(name || ""), path.extname(String(name || ""))).normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-zA-Z0-9._ -]/g, "").replace(/\s+/g, "-").replace(/^[.-]+/, "").slice(0, 60) || "audio";
-        return { base, ext };
-      }
-      function listUser() {
-        ensureDir();
-        return fs2.readdirSync(USER_DIR).filter((f) => EXTS.includes(path.extname(f).toLowerCase())).map((f) => {
-          const st = fs2.statSync(path.join(USER_DIR, f));
-          return { file: f, name: path.basename(f, path.extname(f)).replace(/-/g, " "), size: st.size, addedAt: st.mtimeMs };
-        }).sort((a, b) => b.addedAt - a.addedAt);
-      }
-      function saveUser(originalName, buffer) {
-        const { base, ext } = safeFileName(originalName);
-        if (!EXTS.includes(ext)) throw new Error("Formato n\xE3o aceito. Use .mp3, .wav, .ogg, .m4a, .aac ou .webm.");
-        if (!Buffer.isBuffer(buffer) || buffer.length === 0) throw new Error("Arquivo vazio.");
-        if (buffer.length > MAX_BYTES) throw new Error(`Arquivo grande demais (m\xE1ximo ${Math.round(MAX_BYTES / 1048576)} MB).`);
-        if (listUser().length >= MAX_FILES) throw new Error(`Limite de ${MAX_FILES} \xE1udios. Apague algum para enviar outro.`);
-        ensureDir();
-        let file = base + ext, n = 2;
-        while (fs2.existsSync(path.join(USER_DIR, file))) file = `${base}-${n++}${ext}`;
-        fs2.writeFileSync(path.join(USER_DIR, file), buffer);
-        return file;
-      }
-      function deleteUser(file) {
-        const f = path.basename(String(file || ""));
-        const p = path.join(USER_DIR, f);
-        if (!EXTS.includes(path.extname(f).toLowerCase()) || !fs2.existsSync(p)) throw new Error("\xC1udio n\xE3o encontrado.");
-        fs2.unlinkSync(p);
-        return f;
-      }
-      function resolveUrl(src) {
-        const s = String(src || "");
-        if (s.startsWith("preset:")) {
-          const id = s.slice(7);
-          return PRESET_IDS.has(id) ? `/audio/presets/${id}.mp3` : null;
-        }
-        if (s.startsWith("user:")) {
-          const f = path.basename(s.slice(5));
-          return fs2.existsSync(path.join(USER_DIR, f)) ? `/audio/user/${encodeURIComponent(f)}` : null;
-        }
-        return null;
-      }
-      var clamp01 = (n) => Math.max(0, Math.min(1, n));
-      function buildPlay(audio, key, { force = false } = {}) {
-        if (!audio) return null;
-        let src, vol, label;
-        const m = /^pad(\d+)$/.exec(key);
-        if (m) {
-          const i = Number(m[1]);
-          if (i < 1 || i > PAD_COUNT) return null;
-          src = audio[`pad${i}Src`];
-          vol = audio[`pad${i}Vol`];
-          label = audio[`pad${i}Label`] || `Bot\xE3o ${i}`;
-        } else if (CUES.includes(key)) {
-          if (!force && (!audio.autoEnabled || !audio[`${key}On`])) return null;
-          src = audio[`${key}Src`];
-          vol = audio[`${key}Vol`];
-          label = key;
-        } else return null;
-        const url = resolveUrl(src);
-        if (!url) return null;
-        const volume = clamp01(Number(audio.masterVolume) / 100 * (Number(vol) / 100));
-        return { id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, key, url, volume, label };
-      }
-      function activeUrls(audio) {
-        const urls = /* @__PURE__ */ new Set();
-        if (!audio) return [];
-        CUES.forEach((c) => {
-          const u = resolveUrl(audio[`${c}Src`]);
-          if (u) urls.add(u);
-        });
-        for (let i = 1; i <= PAD_COUNT; i++) {
-          const u = resolveUrl(audio[`pad${i}Src`]);
-          if (u) urls.add(u);
-        }
-        return [...urls];
-      }
-      function clearReferences(audio, file) {
-        if (!audio) return false;
-        const ref2 = `user:${file}`;
-        let changed = false;
-        for (const k of Object.keys(audio)) {
-          if (/Src$/.test(k) && audio[k] === ref2) {
-            audio[k] = "";
-            changed = true;
+  // js/formations.js
+  var require_formations = __commonJS({
+    "js/formations.js"(exports, module) {
+      (function(root) {
+        const LIST = [
+          // ---- campo (11 jogadores)
+          { id: "4-4-2", modality: "campo", rows: [1, 4, 4, 2] },
+          { id: "4-3-3", modality: "campo", rows: [1, 4, 3, 3] },
+          { id: "4-2-3-1", modality: "campo", rows: [1, 4, 2, 3, 1] },
+          { id: "4-1-4-1", modality: "campo", rows: [1, 4, 1, 4, 1] },
+          { id: "4-5-1", modality: "campo", rows: [1, 4, 5, 1] },
+          { id: "4-3-1-2", modality: "campo", rows: [1, 4, 3, 1, 2] },
+          { id: "3-5-2", modality: "campo", rows: [1, 3, 5, 2] },
+          { id: "3-4-3", modality: "campo", rows: [1, 3, 4, 3] },
+          { id: "5-3-2", modality: "campo", rows: [1, 5, 3, 2] },
+          { id: "5-4-1", modality: "campo", rows: [1, 5, 4, 1] },
+          // ---- futsal (5 jogadores: goleiro + 4)
+          { id: "1-2-1", label: "Losango (1-2-1)", modality: "futsal", rows: [1, 1, 2, 1] },
+          { id: "2-2", label: "Quadrado (2-2)", modality: "futsal", rows: [1, 2, 2] },
+          { id: "3-1", label: "3-1", modality: "futsal", rows: [1, 3, 1] },
+          { id: "1-1-2", label: "1-1-2", modality: "futsal", rows: [1, 1, 1, 2] },
+          { id: "4-0", label: "Linha de 4 (4-0)", modality: "futsal", rows: [1, 4] }
+        ].map((f) => ({ ...f, label: f.label || f.id, size: f.rows.reduce((a, b) => a + b, 0) }));
+        const byId = (id) => LIST.find((f) => f.id === id) || null;
+        const isFutsal = (id) => {
+          const f = byId(id);
+          return !!f && f.modality === "futsal";
+        };
+        function roleOf(f, rowIdx, n, k) {
+          if (rowIdx === 0) return "GOL";
+          const last = f.rows.length - 1;
+          if (f.modality === "futsal") return n === 1 ? rowIdx === last ? "PIV" : "FIX" : n === 2 ? "ALA" : "FIX";
+          if (rowIdx === 1) {
+            if (n >= 4) return k === 0 ? "LE" : k === n - 1 ? "LD" : "ZAG";
+            if (n === 5) return "ZAG";
+            return "ZAG";
           }
+          if (rowIdx === last) return "ATA";
+          const midRows = last - 1;
+          return rowIdx === 2 && midRows >= 2 ? "VOL" : "MEI";
         }
-        return changed;
-      }
-      module.exports = { USER_DIR, PRESETS, CUES, PAD_COUNT, listUser, saveUser, deleteUser, resolveUrl, buildPlay, activeUrls, clearReferences, ensureDir };
+        function slotsOf(id) {
+          const f = byId(id);
+          if (!f) return [];
+          const out = [];
+          let i = 0;
+          const cols = f.rows.length;
+          f.rows.forEach((n, r) => {
+            const x = cols === 1 ? 50 : 8 + 84 * r / (cols - 1);
+            for (let k = 0; k < n; k++) {
+              const y = n === 1 ? 50 : 14 + 72 * k / (n - 1);
+              const yy = n === 2 ? k === 0 ? 33 : 67 : y;
+              out.push({ i: i++, row: r, x: Math.round(x * 10) / 10, y: Math.round(yy * 10) / 10, role: roleOf(f, r, n, k) });
+            }
+          });
+          return out;
+        }
+        function sanitize(formation, starterIds) {
+          const f = formation && byId(formation.id);
+          if (!f) return { id: "", slots: [] };
+          const ok = new Set((starterIds || []).map(String)), seen = /* @__PURE__ */ new Set();
+          const slots = [];
+          for (let i = 0; i < f.size; i++) {
+            const v = formation.slots && formation.slots[i] != null ? String(formation.slots[i]) : null;
+            if (v && ok.has(v) && !seen.has(v)) {
+              slots.push(v);
+              seen.add(v);
+            } else slots.push(null);
+          }
+          return { id: f.id, slots };
+        }
+        function autoAssign(id, starterIds) {
+          const f = byId(id);
+          if (!f) return { id: "", slots: [] };
+          return sanitize({ id, slots: (starterIds || []).slice(0, f.size) }, starterIds);
+        }
+        function replace(formation, outId, inId) {
+          if (!formation || !Array.isArray(formation.slots)) return formation;
+          const i = formation.slots.indexOf(outId);
+          if (i !== -1) formation.slots[i] = inId;
+          return formation;
+        }
+        const api = { LIST, byId, isFutsal, slotsOf, sanitize, autoAssign, replace };
+        if (typeof module !== "undefined" && module.exports) module.exports = api;
+        else root.Formations = api;
+      })(typeof window !== "undefined" ? window : globalThis);
     }
   });
 
@@ -2013,11 +2111,11 @@
     "engine-src/server/sockets.js"(exports, module) {
       var runtime = require_runtime();
       var teamsStore = require_teamsStore();
-      var { getDefaultState, getDefaultMatchSide, getDefaultShootout, getDefaultFinalCard, getDefaultOfficials } = require_defaultState();
+      var { getDefaultState, getDefaultMatchSide, getDefaultShootout, getDefaultFinalCard, getDefaultStartCard, getDefaultFieldCard, getDefaultOfficials } = require_defaultState();
       var { mergeCustomization, VISUAL_SLOTS } = require_persistence();
       var shootoutRules = require_shootout();
-      var audio = require_audio();
       var informativos = require_informativos();
+      var Formations = require_formations();
       var stadium = require_stadium();
       var { computeDisplayMinute, computeDisplayMinuteFromMinute, computeCurrentSeconds, PERIOD_ORDER } = runtime;
       var SOURCE_BY_PATH = {
@@ -2027,7 +2125,8 @@
         "/arte/linha-do-tempo": "linhaDoTempo",
         "/arte/penaltis": "penaltis",
         "/arte/fim-de-jogo": "fimDeJogo",
-        "/arte/audio": "audio",
+        "/arte/inicio-de-jogo": "inicioDeJogo",
+        "/arte/campo": "campo",
         "/arte/informativos": "informativos",
         "/arte/classificacao": "classificacao"
       };
@@ -2039,7 +2138,8 @@
         effects: (d) => ["customization", "effects", d.customization.effects],
         penaltis: (d) => ["customization", "penaltis", d.customization.penaltis],
         fimDeJogo: (d) => ["customization", "fimDeJogo", d.customization.fimDeJogo],
-        audio: (d) => ["customization", "audio", d.customization.audio],
+        inicioDeJogo: (d) => ["customization", "inicioDeJogo", d.customization.inicioDeJogo],
+        campo: (d) => ["customization", "campo", d.customization.campo],
         classificacao: (d) => ["customization", "classificacao", d.customization.classificacao],
         outrosJogos: (d) => ["customization", "outrosJogos", d.customization.outrosJogos],
         arbitragem: (d) => ["customization", "arbitragem", d.customization.arbitragem],
@@ -2061,10 +2161,6 @@
         return { kind: "arte", source, preview };
       }
       function setup(io2) {
-        const playCue = (cue) => {
-          const req = audio.buildPlay(runtime.getState().customization.audio, cue);
-          if (req) io2.emit("audio:play", req);
-        };
         runtime.setIo(io2);
         const clients = {};
         const TRACKED = ["match", "league", "others", "officials", "stadium", "summary", "meta", "modules", "customization", "visuals"];
@@ -2091,6 +2187,8 @@
           if (snap.match) {
             snap.match.clock = cur.match.clock;
             snap.match.finalCard = cur.match.finalCard;
+            snap.match.startCard = cur.match.startCard;
+            snap.match.fieldCard = cur.match.fieldCard;
             if (snap.match.shootout && cur.match.shootout) snap.match.shootout.visible = cur.match.shootout.visible;
           }
           if (snap.league && cur.league) snap.league.visible = cur.league.visible;
@@ -2105,7 +2203,7 @@
           });
         }
         const MAX_UNDO_AGE_MERGE = 2e3;
-        const UNTRACKED = /^(clock:|undo:|redo:|audio:|art:|teams:|placar:test|visual:rename)|:setVisible$|toggleEventVisibility$|^finalcard:/;
+        const UNTRACKED = /^(clock:|undo:|redo:|art:|teams:|placar:test|visual:rename)|:setVisible$|toggleEventVisibility$|^(finalcard|startcard|fieldcard):|^eventos:test/;
         const CATEGORY = [
           [/^(match:|shootout:)/, "Partida"],
           [/^(league:|others:)/, "Classifica\xE7\xE3o"],
@@ -2121,7 +2219,8 @@
           effects: "Efeitos",
           penaltis: "P\xEAnaltis",
           fimDeJogo: "Fim de jogo",
-          audio: "\xC1udio",
+          inicioDeJogo: "In\xEDcio de jogo",
+          campo: "Campo t\xE1tico",
           classificacao: "Classifica\xE7\xE3o",
           outrosJogos: "Outros jogos",
           arbitragem: "Arbitragem",
@@ -2148,6 +2247,7 @@
           "others:score": "Gol em outro jogo",
           "others:removeGame": "Outro jogo removido",
           "others:clear": "Outros jogos limpos",
+          "others:alert": "Gol em outro jogo (aviso)",
           "others:commitGame": "Resultado lan\xE7ado na tabela",
           "officials:set": "Arbitragem alterada",
           "officials:clear": "Arbitragem limpa",
@@ -2232,7 +2332,7 @@
         }
         function broadcastConnectionInfo() {
           const arr = Object.values(clients);
-          const sources = { escalacao: 0, placar: 0, eventos: 0, linhaDoTempo: 0, penaltis: 0, fimDeJogo: 0, audio: 0, informativos: 0, classificacao: 0 };
+          const sources = { escalacao: 0, placar: 0, eventos: 0, linhaDoTempo: 0, penaltis: 0, fimDeJogo: 0, inicioDeJogo: 0, campo: 0, patrocinadores: 0, informativos: 0, classificacao: 0 };
           arr.forEach((c) => {
             if (c.kind === "arte" && !c.preview && c.source) sources[c.source]++;
           });
@@ -2265,7 +2365,7 @@
           const S = () => runtime.getState();
           const commit = runtime.commit;
           socket.emit("state:sync", S());
-          socket.emit("teams:sync", teamsStore.listTeams());
+          socket.emit("teams:sync", teamsStore.listTeamsPublic());
           socket.emit("undo:sync", undoInfo());
           socket.onAny((event, ...args) => trackEvent(event, args));
           broadcastConnectionInfo();
@@ -2325,17 +2425,19 @@
                 eventos: { ...cur.customization.eventos, ...c.eventos || {} },
                 linhaDoTempo: { ...cur.customization.linhaDoTempo, ...c.linhaDoTempo || {} },
                 penaltis: { ...cur.customization.penaltis, ...c.penaltis || {} },
-                fimDeJogo: { ...cur.customization.fimDeJogo, ...c.fimDeJogo || {} }
+                fimDeJogo: { ...cur.customization.fimDeJogo, ...c.fimDeJogo || {} },
+                inicioDeJogo: { ...cur.customization.inicioDeJogo, ...c.inicioDeJogo || {} },
+                campo: { ...cur.customization.campo, ...c.campo || {} }
               };
             }
             commit();
           });
-          socket.on("teams:list", () => socket.emit("teams:sync", teamsStore.listTeams()));
+          socket.on("teams:list", () => socket.emit("teams:sync", teamsStore.listTeamsPublic()));
           socket.on("teams:save", (team, ack) => {
             try {
               const saved = teamsStore.saveTeam(team || {});
               runtime.broadcastTeams();
-              if (typeof ack === "function") ack({ ok: true, team: saved });
+              if (typeof ack === "function") ack({ ok: true, team: teamsStore.publicTeam(saved) });
             } catch (err) {
               console.error("[teams:save]", err.message);
               if (typeof ack === "function") ack({ ok: false, error: err.message });
@@ -2370,6 +2472,10 @@
             pushUndo("teamId" in allowed ? "Troca de time" : "Escala\xE7\xE3o alterada");
             const merged = { ...S().match[side], ...allowed };
             if (Array.isArray(merged.benchIds)) merged.benchIds = merged.benchIds.filter((id) => !merged.starterIds.includes(id));
+            if (merged.formation && merged.formation.id) {
+              const changedTeam = "teamId" in allowed && allowed.teamId !== S().match[side].teamId;
+              merged.formation = Formations.sanitize({ id: merged.formation.id, slots: changedTeam ? [] : merged.formation.slots }, merged.starterIds);
+            }
             S().match[side] = merged;
             commit();
           });
@@ -2490,7 +2596,6 @@
               const pc = S().customization.placar;
               if (pc.goalExpandsCompact !== false && pc.compact) pc.compact = false;
             }
-            if (fullEvent.showOnAir) playCue(fullEvent.type === "sub" ? "sub" : fullEvent.type === "goal" ? "gol" : fullEvent.type);
             const side = fullEvent.side;
             const matchSide = S().match[side];
             const stats = matchSide.lineupStats;
@@ -2516,6 +2621,7 @@
                 const idx = starterIds.indexOf(fullEvent.playerId);
                 if (idx !== -1) starterIds[idx] = fullEvent.secondaryPlayerId;
                 else if (!starterIds.includes(fullEvent.secondaryPlayerId)) starterIds.push(fullEvent.secondaryPlayerId);
+                if (matchSide.formation) Formations.replace(matchSide.formation, fullEvent.playerId, fullEvent.secondaryPlayerId);
                 if (matchSide.captainId === fullEvent.playerId) matchSide.captainId = null;
               }
             }
@@ -2549,7 +2655,10 @@
               stats.redCards = Math.max(0, stats.redCards - 1);
             } else if (ev.type === "sub" && ev.secondaryPlayerId) {
               const idx = matchSide.starterIds.indexOf(ev.secondaryPlayerId);
-              if (idx !== -1 && !matchSide.starterIds.includes(ev.playerId)) matchSide.starterIds[idx] = ev.playerId;
+              if (idx !== -1 && !matchSide.starterIds.includes(ev.playerId)) {
+                matchSide.starterIds[idx] = ev.playerId;
+                if (matchSide.formation) Formations.replace(matchSide.formation, ev.secondaryPlayerId, ev.playerId);
+              }
               if (stats) stats.substituted = false;
               const inStats = matchSide.lineupStats[ev.secondaryPlayerId];
               if (inStats) inStats.enteredGame = false;
@@ -2563,7 +2672,6 @@
             pushUndo(`Gol anulado \u2014 ${ev.playerName || ""}`.trim());
             ev.annulled = true;
             if (d.note) ev.annulNote = String(d.note).slice(0, 60);
-            playCue("annul");
             const sc = scoringSide(ev);
             S().match.score[sc] = Math.max(0, S().match.score[sc] - 1);
             const stats = S().match[ev.side === "away" ? "away" : "home"].lineupStats[ev.playerId];
@@ -2575,6 +2683,28 @@
           });
           socket.on("finalcard:setVisible", (visible) => {
             S().match.finalCard = { ...getDefaultFinalCard(), ...S().match.finalCard || {}, visible: !!visible };
+            commit();
+          });
+          socket.on("match:setFormation", ({ side, id, slots } = {}) => {
+            if (side !== "home" && side !== "away") return;
+            const ms = S().match[side];
+            pushUndo("Campo t\xE1tico alterado");
+            const clean = Formations.byId(id) ? Formations.sanitize({ id, slots: Array.isArray(slots) ? slots : Formations.autoAssign(id, ms.starterIds).slots }, ms.starterIds) : { id: "", slots: [] };
+            ms.formation = clean;
+            commit();
+          });
+          socket.on("fieldcard:set", (d = {}) => {
+            const cur = { ...getDefaultFieldCard(), ...S().match.fieldCard || {} };
+            if (d && typeof d === "object") {
+              if ("visible" in d) cur.visible = !!d.visible;
+              if ("side" in d) cur.side = d.side === "away" ? "away" : "home";
+              if ("bench" in d) cur.bench = !!d.bench;
+            }
+            S().match.fieldCard = cur;
+            commit();
+          });
+          socket.on("startcard:setVisible", (visible) => {
+            S().match.startCard = { ...getDefaultStartCard(), ...S().match.startCard || {}, visible: !!visible };
             commit();
           });
           socket.on("summary:set", (d = {}) => {
@@ -2590,7 +2720,7 @@
             commit();
           });
           socket.on("art:replay", (target) => {
-            if (["placar", "escalacao", "fimDeJogo", "penaltis"].includes(target)) io2.emit("art:replay", target);
+            if (["placar", "escalacao", "fimDeJogo", "inicioDeJogo", "campo", "penaltis"].includes(target)) io2.emit("art:replay", target);
           });
           socket.on("undo:last", (ack) => {
             const entry = doUndo();
@@ -2655,12 +2785,7 @@
             S().visuals[i] = {
               name: String(name || prev && prev.name || `Visual ${i + 1}`).slice(0, 40),
               savedAt: Date.now(),
-              customization: (() => {
-                const c = JSON.parse(JSON.stringify(S().customization));
-                delete c.audio;
-                return c;
-              })()
-              // sons não fazem parte do visual
+              customization: JSON.parse(JSON.stringify(S().customization))
             };
             commit();
           });
@@ -2673,9 +2798,7 @@
           socket.on("visual:load", (slot) => {
             const v = Array.isArray(S().visuals) ? S().visuals[Number(slot)] : null;
             if (!v) return;
-            const keepAudio = S().customization.audio;
             S().customization = mergeCustomization(getDefaultState().customization, JSON.parse(JSON.stringify(v.customization)));
-            S().customization.audio = keepAudio || getDefaultState().customization.audio;
             commit();
           });
           socket.on("visual:delete", (slot) => {
@@ -2695,26 +2818,29 @@
             m.statusLabel = null;
             m.shootout = getDefaultShootout();
             m.finalCard = getDefaultFinalCard();
+            m.startCard = getDefaultStartCard();
+            m.fieldCard = getDefaultFieldCard();
             S().officials = { ...getDefaultOfficials(), refVisible: false, varVisible: false };
             commit();
+          });
+          socket.on("eventos:testGoal", (side) => {
+            const sd = side === "away" ? "away" : "home";
+            const tryTeams = [S().match[sd].teamId, S().match[sd === "home" ? "away" : "home"].teamId].filter(Boolean);
+            for (const tid of tryTeams) {
+              const t = teamsStore.getTeam(tid);
+              const players = (t && t.players || []).filter((p) => p.photo && p.photo.v);
+              const starters = players.filter((p) => (S().match[sd].starterIds || []).includes(p.id));
+              const pick = starters[0] || players[0];
+              if (pick) {
+                io2.emit("eventos:testGoal", { side: S().match[sd].teamId === tid ? sd : sd === "home" ? "away" : "home", playerId: pick.id, playerName: pick.name, minute: 23 });
+                return;
+              }
+            }
+            socket.emit("eventos:testGoal:none");
           });
           socket.on("placar:testGoal", (side) => io2.emit("placar:testGoal", side === "away" ? "away" : "home"));
           socket.on("penalty:testAlert", (scored) => io2.emit("penalty:testAlert", { scored: scored !== false && scored !== "miss" }));
           socket.on("placar:testAdded", () => io2.emit("placar:testAdded"));
-          socket.on("audio:playPad", (n) => {
-            const req = audio.buildPlay(S().customization.audio, `pad${Number(n) || 0}`);
-            if (req) io2.emit("audio:play", req);
-          });
-          socket.on("audio:test", (cue) => {
-            const req = audio.buildPlay(S().customization.audio, String(cue), { force: true });
-            if (req) io2.emit("audio:play", req);
-          });
-          socket.on("audio:stop", () => io2.emit("audio:stop"));
-          socket.on("audio:libraryChanged", () => io2.emit("audio:library"));
-          socket.on("audio:fileDeleted", (file) => {
-            if (audio.clearReferences(S().customization.audio, String(file || ""))) commit();
-            io2.emit("audio:library");
-          });
           socket.on("placar:testSub", (side) => io2.emit("placar:testSub", side === "away" ? "away" : "home"));
           const SH = () => S().match.shootout;
           const shCommit = () => {
@@ -2772,15 +2898,6 @@
         });
       }
       module.exports = { setup };
-    }
-  });
-
-  // engine-src/shims/pdfkit.js
-  var require_pdfkit = __commonJS({
-    "engine-src/shims/pdfkit.js"(exports, module) {
-      module.exports = function PDFDocument() {
-        throw new Error("PDF n\xE3o est\xE1 dispon\xEDvel nesta vers\xE3o \u2014 use o resumo em texto ou imprima.");
-      };
     }
   });
 
@@ -2895,10 +3012,11 @@
         const of = state.officials || {};
         const officials = OFFICIAL_ROLES.map(([k, role]) => ({ role, name: of[k] && of[k].name || "", from: of[k] && of[k].from || "" })).filter((o) => o.name);
         const sd = state.stadium || {};
-        const SD_ROWS = [["location", "Onde fica"], ["owner", "De quem \xE9"], ["capacity", "Capacidade"], ["inauguration", "Inaugura\xE7\xE3o"], ["record", "Recorde de p\xFAblico"], ["surface", "Gramado"], ["dimensions", "Campo (m)"], ["attendance", "P\xFAblico do jogo"]];
+        const SD_ROWS = [["location", "Onde fica"], ["owner", "De quem \xE9"], ["capacity", "Capacidade"], ["inauguration", "Inaugura\xE7\xE3o"], ["record", "Recorde de p\xFAblico"], ["surface", "Gramado"], ["dimensions", "Medidas (m)"], ["attendance", "P\xFAblico do jogo"]];
         const sdItems = SD_ROWS.filter(([k]) => sd[k]).map(([k, label]) => ({ label, value: sd[k] }));
         const cover = (sd.photos || [])[0];
         const stadium = sd.name || sdItems.length || cover ? {
+          label: sd.label || "Est\xE1dio",
           name: sd.name || "",
           nickname: sd.nickname || "",
           items: sdItems,
@@ -2964,7 +3082,7 @@
           L.push("", line("\u2500"));
         }
         if (o.stadium && sm.stadium) {
-          L.push("EST\xC1DIO", "");
+          L.push(String(sm.stadium.label || "Est\xE1dio").toUpperCase(), "");
           if (sm.stadium.name) L.push(`  ${sm.stadium.name}${sm.stadium.nickname ? "  (" + sm.stadium.nickname + ")" : ""}`);
           sm.stadium.items.forEach((x) => L.push(`  ${pad(x.label, 20)} ${x.value}`));
           L.push("", line("\u2500"));
@@ -3014,234 +3132,20 @@
         L.push(center(`Resumo gerado em ${fmtDate(sm.generatedAt)} \u2014 painel Transmiss\xE3o OBS`));
         return "\uFEFF" + L.join("\r\n") + "\r\n";
       }
-      function crestBuffer(dataUrl) {
-        const m = /^data:image\/(png|jpe?g);base64,(.+)$/i.exec(dataUrl || "");
-        return m ? Buffer.from(m[2], "base64") : null;
-      }
-      function toPdf(sm, res, filename) {
-        const PDFDocument = require_pdfkit();
-        const o = sm.opts;
-        const doc = new PDFDocument({ size: "A4", margin: 40, bufferPages: true, info: { Title: sm.title, Author: "Transmiss\xE3o OBS" } });
-        res.setHeader("Content-Type", "application/pdf");
-        res.setHeader("Content-Disposition", `attachment; filename="${filename}"`);
-        doc.pipe(res);
-        const L = 40, R = doc.page.width - 40, CW = R - L;
-        const C = { ink: "#0f172a", mute: "#64748b", blue: "#2563eb", soft: "#eff6ff", line: "#e2e8f0", band: "#0f172a", yellow: "#eab308", red: "#dc2626", green: "#16a34a" };
-        const bottom = () => doc.page.height - 56;
-        const ensure = (h) => {
-          if (doc.y + h > bottom()) doc.addPage();
-        };
-        doc.rect(0, 0, doc.page.width, 150).fill(C.band);
-        doc.fillColor("#93c5fd").font("Helvetica-Bold").fontSize(10).text(sm.title.toUpperCase(), L, 26, { width: CW, align: "center", characterSpacing: 1 });
-        const cy = 50;
-        const sideW = 130, crestW = 62, scoreW = CW - 2 * (sideW + crestW);
-        const drawSide = (side, left) => {
-          const nx = left ? L + crestW : R - crestW - sideW;
-          const cx = left ? L : R - crestW;
-          if (o.crests) {
-            const buf = crestBuffer(sm[side].crest);
-            if (buf) {
-              const plate = crestW - 2;
-              try {
-                doc.roundedRect(cx, cy + 2, plate, plate, 10).fill("#ffffff");
-                doc.image(buf, cx + 6, cy + 8, { fit: [plate - 12, plate - 12], align: "center", valign: "center" });
-              } catch (_) {
-              }
-            }
-          }
-          doc.fillColor("#ffffff").font("Helvetica-Bold").fontSize(13);
-          const name = sm[side].name.toUpperCase();
-          const h = doc.heightOfString(name, { width: sideW - 8 });
-          doc.text(name, nx, cy + 32 - h / 2, { width: sideW - 8, align: left ? "right" : "left" });
-        };
-        drawSide("home", true);
-        drawSide("away", false);
-        doc.fillColor("#ffffff").font("Helvetica-Bold").fontSize(30).text(`${sm.score.home} \xD7 ${sm.score.away}`, L + crestW + sideW, cy + 14, { width: scoreW, align: "center", lineBreak: false });
-        const sub = [];
-        if (sm.pens) sub.push(`P\xEAnaltis: ${sm.pens.home} \xD7 ${sm.pens.away}`);
-        if (sm.date) sub.push(sm.date);
-        if (sm.clockText) sub.push(sm.clockText);
-        doc.fillColor("#cbd5e1").font("Helvetica").fontSize(10).text(sub.join("   -   "), L, cy + 82, { width: CW, align: "center" });
-        doc.y = 170;
-        const section = (label) => {
-          ensure(60);
-          doc.moveDown(0.4);
-          const y = doc.y;
-          doc.fillColor(C.blue).font("Helvetica-Bold").fontSize(10).text(label.toUpperCase(), L, y, { characterSpacing: 1.4 });
-          doc.moveTo(L, doc.y + 3).lineTo(R, doc.y + 3).lineWidth(1.5).strokeColor("#bfdbfe").stroke();
-          doc.y += 10;
-        };
-        const fit = (txt, w, bold, size) => {
-          doc.font(bold ? "Helvetica-Bold" : "Helvetica").fontSize(size);
-          let t = String(txt);
-          if (doc.widthOfString(t) <= w) return t;
-          while (t.length > 1 && doc.widthOfString(t + "...") > w) t = t.slice(0, -1);
-          return t.trimEnd() + "...";
-        };
-        const row = (cols, opt = {}) => {
-          const h = opt.h || 17;
-          ensure(h + 2);
-          const y = doc.y;
-          if (opt.bg) doc.rect(L, y - 2, CW, h).fill(opt.bg);
-          let x = L + 4;
-          cols.forEach((c) => {
-            doc.fillColor(c.color || C.ink).font(c.bold ? "Helvetica-Bold" : "Helvetica").fontSize(opt.size || 10).text(fit(c.t, c.w - 6, c.bold, opt.size || 10), x, y + 1, { width: c.w - 4, align: c.align || "left", lineBreak: false });
-            x += c.w;
-          });
-          doc.y = y + h;
-          if (!opt.noLine) doc.moveTo(L, doc.y - 1).lineTo(R, doc.y - 1).lineWidth(0.5).strokeColor(C.line).stroke();
-        };
-        if (o.officials && sm.officials.length) {
-          section("Arbitragem");
-          sm.officials.forEach((x) => row([{ t: x.role, w: 110, bold: true, color: C.mute }, { t: x.name, w: CW - 170, bold: true }, { t: x.from, w: 60, color: C.mute, align: "right" }]));
-        }
-        if (o.stadium && sm.stadium) {
-          section("Est\xE1dio");
-          const sd = sm.stadium;
-          let buf = null;
-          if (sd.photoUrl) {
-            try {
-              const file = decodeURIComponent(sd.photoUrl.replace("/stadium/photos/", ""));
-              const pth = stadiumStore.photoPath(file);
-              if (pth) buf = fs2.readFileSync(pth);
-            } catch (_) {
-              buf = null;
-            }
-          }
-          const PH_W = 190, PH_H = 125;
-          ensure(buf ? PH_H + 10 : 20 + sd.items.length * 17);
-          const y0 = doc.y;
-          let tx = L;
-          if (buf) {
-            try {
-              doc.save().roundedRect(L, y0, PH_W, PH_H, 8).clip();
-              doc.image(buf, L, y0, { cover: [PH_W, PH_H], align: "center", valign: "center" });
-              doc.restore();
-              tx = L + PH_W + 18;
-            } catch (_) {
-              doc.restore();
-            }
-          }
-          let ty = y0;
-          if (sd.name) {
-            doc.fillColor(C.ink).font("Helvetica-Bold").fontSize(14).text(sd.name.toUpperCase(), tx, ty, { width: R - tx });
-            ty = doc.y;
-            if (sd.nickname) {
-              doc.fillColor(C.mute).font("Helvetica").fontSize(10).text(sd.nickname, tx, ty, { width: R - tx });
-              ty = doc.y;
-            }
-            ty += 6;
-          }
-          sd.items.forEach((x) => {
-            doc.fillColor(C.mute).font("Helvetica-Bold").fontSize(8).text(x.label.toUpperCase(), tx, ty, { width: 110, characterSpacing: 0.6, lineBreak: false });
-            doc.fillColor(C.ink).font("Helvetica").fontSize(10).text(x.value, tx + 118, ty - 1.5, { width: R - tx - 118, lineBreak: false, ellipsis: true });
-            ty += 16;
-          });
-          doc.y = Math.max(buf ? y0 + PH_H : y0, ty) + 6;
-        }
-        if (o.lineups) {
-          section("Escala\xE7\xF5es iniciais");
-          const half = (CW - 20) / 2;
-          const colsOf = (side) => {
-            const t = sm.lineup[side], list = [{ k: "title", t: t.team.toUpperCase(), h: 18 }];
-            t.starters.forEach((p) => list.push({ k: "starter", p, h: 15 }));
-            if (!t.starters.length) list.push({ k: "empty", h: 15 });
-            if (o.bench && t.bench.length) {
-              list.push({ k: "gap", h: 6 }, { k: "benchTitle", h: 13 });
-              t.bench.forEach((p) => list.push({ k: "bench", p, h: 13.5 }));
-            }
-            return list;
-          };
-          const A = colsOf("home"), B = colsOf("away");
-          const drawCell = (c, x, y2) => {
-            var _a, _b;
-            if (!c) return;
-            if (c.k === "title") doc.fillColor(C.ink).font("Helvetica-Bold").fontSize(10.5).text(c.t, x, y2, { width: half, lineBreak: false, ellipsis: true });
-            else if (c.k === "starter") {
-              doc.fillColor(C.mute).font("Helvetica-Bold").fontSize(9.5).text(String((_a = c.p.number) != null ? _a : ""), x, y2, { width: 22, align: "right", lineBreak: false });
-              doc.fillColor(C.ink).font("Helvetica").fontSize(10).text(`${c.p.name}${c.p.captain ? "  (C)" : ""}`, x + 30, y2, { width: half - 30, lineBreak: false, ellipsis: true });
-            } else if (c.k === "empty") doc.fillColor(C.mute).font("Helvetica").fontSize(10).text("(escala\xE7\xE3o n\xE3o definida)", x, y2, { width: half, lineBreak: false });
-            else if (c.k === "benchTitle") doc.fillColor(C.mute).font("Helvetica-Bold").fontSize(8.5).text("RESERVAS", x, y2, { characterSpacing: 1, lineBreak: false });
-            else if (c.k === "bench") {
-              doc.fillColor(C.mute).font("Helvetica").fontSize(9).text(String((_b = c.p.number) != null ? _b : ""), x, y2, { width: 22, align: "right", lineBreak: false });
-              doc.fillColor(C.ink).font("Helvetica").fontSize(9.5).text(`${c.p.name}${c.p.entered ? "  (entrou)" : ""}`, x + 30, y2, { width: half - 30, lineBreak: false, ellipsis: true });
-            }
-          };
-          const n = Math.max(A.length, B.length);
-          let y = doc.y;
-          for (let i = 0; i < n; i++) {
-            const h = Math.max(A[i] ? A[i].h : 0, B[i] ? B[i].h : 0);
-            if (y + h > bottom()) {
-              doc.addPage();
-              y = doc.y;
-            }
-            drawCell(A[i], L, y);
-            drawCell(B[i], L + half + 20, y);
-            y += h;
-          }
-          doc.y = y + 4;
-        }
-        if (o.goals) {
-          section("Gols");
-          if (!sm.goals.length) row([{ t: "Sem gols.", w: CW, color: C.mute }], { noLine: true });
-          sm.goals.forEach((g) => {
-            const kind = g.kind === "penalty" ? "  (p\xEAnalti)" : g.kind === "own" ? "  (gol contra)" : "";
-            row([
-              { t: g.minute, w: 44, bold: true },
-              { t: g.team.toUpperCase(), w: 200, bold: true, color: g.annulled ? C.mute : C.ink },
-              { t: `${g.player}${kind}${g.annulled ? `   ANULADO${g.note ? ": " + g.note : ""}` : ""}`, w: CW - 44 - 200 - 70, color: g.annulled ? C.red : C.ink },
-              { t: g.score, w: 70, bold: true, align: "right", color: C.blue }
-            ], { h: 19, size: 10.5 });
-          });
-        }
-        if (o.cards) {
-          section("Cart\xF5es");
-          if (!sm.cards.length) row([{ t: "Sem cart\xF5es.", w: CW, color: C.mute }], { noLine: true });
-          sm.cards.forEach((c) => {
-            ensure(20);
-            doc.rect(L + 6, doc.y + 1, 9, 13).fill(c.type === "red" ? C.red : C.yellow);
-            row([{ t: "", w: 22 }, { t: c.minute, w: 44, bold: true }, { t: c.team.toUpperCase(), w: 200, bold: true }, { t: c.player, w: CW - 266 }], { h: 17 });
-          });
-        }
-        if (o.subs) {
-          section(`Substitui\xE7\xF5es  \xB7  ${sm.home.name} ${sm.subCount.home}/5  \xB7  ${sm.away.name} ${sm.subCount.away}/5`);
-          if (!sm.subs.length) row([{ t: "Sem substitui\xE7\xF5es.", w: CW, color: C.mute }], { noLine: true });
-          sm.subs.forEach((s) => {
-            var _a, _b;
-            if (s.break) {
-              row([{ t: s.break.toUpperCase(), w: CW, bold: true, color: C.blue, align: "center" }], { bg: C.soft, h: 17, size: 9, noLine: true });
-            } else {
-              row([
-                { t: s.minute, w: 44, bold: true },
-                { t: s.team.toUpperCase(), w: 150, bold: true },
-                { t: `sai  ${(_a = s.out.number) != null ? _a : ""}  ${s.out.name}`, w: (CW - 194) / 2, color: C.red },
-                { t: `entra  ${(_b = s.in.number) != null ? _b : ""}  ${s.in.name}`, w: (CW - 194) / 2, color: C.green }
-              ], { h: 18 });
-            }
-          });
-        }
-        const range = doc.bufferedPageRange();
-        for (let i = 0; i < range.count; i++) {
-          doc.switchToPage(range.start + i);
-          doc.page.margins.bottom = 0;
-          doc.fillColor(C.mute).font("Helvetica").fontSize(8).text(`Resumo gerado em ${fmtDate(sm.generatedAt)} \u2014 painel Transmiss\xE3o OBS  \xB7  p\xE1gina ${i + 1} de ${range.count}`, L, doc.page.height - 34, { width: CW, align: "center", lineBreak: false });
-        }
-        doc.end();
-      }
       function fileBase(sm) {
         const slug = (s) => String(s).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
         const d = new Date(sm.generatedAt);
         const p2 = (n) => String(n).padStart(2, "0");
         return `resumo-${slug(sm.home.name) || "mandante"}-x-${slug(sm.away.name) || "visitante"}-${d.getFullYear()}${p2(d.getMonth() + 1)}${p2(d.getDate())}`;
       }
-      module.exports = { buildSummary, toText, toPdf, parseOpts, fileBase };
+      module.exports = { buildSummary, toText, parseOpts, fileBase };
     }
   });
 
   // engine-src/entry.js
   if (!window.setImmediate) window.setImmediate = (fn, ...a) => setTimeout(fn, 0, ...a);
   var fs = require_fs();
-  var FX_EVENTS = ["art:replay", "placar:testGoal", "placar:testSub", "placar:testAdded", "penalty:testAlert", "others:goal"];
+  var FX_EVENTS = ["art:replay", "placar:testGoal", "placar:testSub", "placar:testAdded", "penalty:testAlert", "others:goal", "others:ball", "eventos:testGoal"];
   var DATA = "/app/data";
   var db = window.PLACAR_DB;
   var BASE = window.PLACAR_PATH || "placar";
@@ -3497,7 +3401,7 @@
       return null;
     };
     function mergeConnections(local) {
-      const sources = { escalacao: 0, placar: 0, eventos: 0, linhaDoTempo: 0, penaltis: 0, fimDeJogo: 0, informativos: 0, classificacao: 0, patrocinadores: 0 };
+      const sources = { escalacao: 0, placar: 0, eventos: 0, linhaDoTempo: 0, penaltis: 0, fimDeJogo: 0, inicioDeJogo: 0, campo: 0, informativos: 0, classificacao: 0, patrocinadores: 0 };
       let arte = 0;
       Object.values(connections.presence).forEach((p) => {
         if (p && p.source) {

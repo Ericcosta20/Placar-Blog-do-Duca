@@ -9,18 +9,17 @@
  *         finalcard:setVisible (cartão de fim de jogo), visual:save/load/delete
  *         (visuais salvos), art:replay (repete a animação de entrada), benchIds
  *         (reservas) em match:setSide
- *   v5.2: sons — audio:playPad / audio:test / audio:stop e "audio:play" para a fonte /arte/audio;
- *         gol lançado abre o placar compacto no modo completo
+ *   v5.2: gol lançado abre o placar compacto no modo completo (sons: removidos no Placar App 2.0)
  *   v6.0: league:* (classificação), others:* (outros jogos), officials:* (arbitragem — ver informativos.js),
  *         undo:list / undo:to / redo:last / redo:to (lista de desfazer e refazer), evento com atInterval
  */
 const runtime = require("./runtime");
 const teamsStore = require("./teamsStore");
-const { getDefaultState, getDefaultMatchSide, getDefaultShootout, getDefaultFinalCard, getDefaultOfficials } = require("./defaultState");
+const { getDefaultState, getDefaultMatchSide, getDefaultShootout, getDefaultFinalCard, getDefaultStartCard, getDefaultFieldCard, getDefaultOfficials } = require("./defaultState");
 const { mergeCustomization, VISUAL_SLOTS } = require("./persistence");
 const shootoutRules = require("./shootout");
-const audio = require("./audio");
 const informativos = require("./informativos");
+const Formations = require("../../js/formations");
 const stadium = require("./stadium");
 
 const { computeDisplayMinute, computeDisplayMinuteFromMinute, computeCurrentSeconds, PERIOD_ORDER } = runtime;
@@ -32,7 +31,8 @@ const SOURCE_BY_PATH = {
   "/arte/linha-do-tempo": "linhaDoTempo",
   "/arte/penaltis": "penaltis",
   "/arte/fim-de-jogo": "fimDeJogo",
-  "/arte/audio": "audio",
+  "/arte/inicio-de-jogo": "inicioDeJogo",
+  "/arte/campo": "campo",
   "/arte/informativos": "informativos",
   "/arte/classificacao": "classificacao",
 };
@@ -44,7 +44,8 @@ const RESET_SECTIONS = {
   effects: (d) => ["customization", "effects", d.customization.effects],
   penaltis: (d) => ["customization", "penaltis", d.customization.penaltis],
   fimDeJogo: (d) => ["customization", "fimDeJogo", d.customization.fimDeJogo],
-  audio: (d) => ["customization", "audio", d.customization.audio],
+  inicioDeJogo: (d) => ["customization", "inicioDeJogo", d.customization.inicioDeJogo],
+  campo: (d) => ["customization", "campo", d.customization.campo],
   classificacao: (d) => ["customization", "classificacao", d.customization.classificacao],
   outrosJogos: (d) => ["customization", "outrosJogos", d.customization.outrosJogos],
   arbitragem: (d) => ["customization", "arbitragem", d.customization.arbitragem],
@@ -68,11 +69,6 @@ function detectClient(socket) {
 }
 
 function setup(io) {
-  /** Toca o som da ação (gol, sub, yellow, red, annul) nas fontes /arte/audio, se estiver ligado. */
-  const playCue = (cue) => {
-    const req = audio.buildPlay(runtime.getState().customization.audio, cue);
-    if (req) io.emit("audio:play", req);
-  };
   runtime.setIo(io);
   const clients = {}; // socket.id -> { kind, source, preview }
 
@@ -110,6 +106,8 @@ function setup(io) {
     if (snap.match) {
       snap.match.clock = cur.match.clock; // o relógio nunca volta atrás
       snap.match.finalCard = cur.match.finalCard; // o que está no ar (fim de jogo / pênaltis) não é desfeito
+      snap.match.startCard = cur.match.startCard;
+      snap.match.fieldCard = cur.match.fieldCard;
       if (snap.match.shootout && cur.match.shootout) snap.match.shootout.visible = cur.match.shootout.visible;
     }
     if (snap.league && cur.league) snap.league.visible = cur.league.visible;
@@ -120,14 +118,14 @@ function setup(io) {
   }
   const MAX_UNDO_AGE_MERGE = 2000; // ms: ajustes seguidos do mesmo controle viram um passo
   /** Eventos que nunca entram no desfazer (relógio, áudio, mostrar/esconder, o próprio desfazer, cadastro de times). */
-  const UNTRACKED = /^(clock:|undo:|redo:|audio:|art:|teams:|placar:test|visual:rename)|:setVisible$|toggleEventVisibility$|^finalcard:/;
+  const UNTRACKED = /^(clock:|undo:|redo:|art:|teams:|placar:test|visual:rename)|:setVisible$|toggleEventVisibility$|^(finalcard|startcard|fieldcard):|^eventos:test/;
   const CATEGORY = [
     [/^(match:|shootout:)/, "Partida"], [/^(league:|others:)/, "Classificação"], [/^officials:/, "Arbitragem"],
     [/^stadium:/, "Estádio"], [/^summary:/, "Resumo"], [/^(settings:|visual:)/, "Arte"],
   ];
   const ART_NAMES = {
-    placar: "Placar", eventos: "Eventos", linhaDoTempo: "Linha do tempo", effects: "Efeitos", penaltis: "Pênaltis", fimDeJogo: "Fim de jogo",
-    audio: "Áudio", classificacao: "Classificação", outrosJogos: "Outros jogos", arbitragem: "Arbitragem", estadio: "Estádio", escalacao: "Escalação",
+    placar: "Placar", eventos: "Eventos", linhaDoTempo: "Linha do tempo", effects: "Efeitos", penaltis: "Pênaltis", fimDeJogo: "Fim de jogo", inicioDeJogo: "Início de jogo", campo: "Campo tático",
+    classificacao: "Classificação", outrosJogos: "Outros jogos", arbitragem: "Arbitragem", estadio: "Estádio", escalacao: "Escalação",
   };
   const LABELS = {
     "league:setMeta": "Dados da tabela", "league:setMode": "Tabela: modo", "league:setRow": "Tabela: time alterado", "league:addRow": "Tabela: time adicionado",
@@ -135,7 +133,7 @@ function setup(io) {
     "league:bulk": "Tabela colada", "league:resetPoints": "Pontos zerados", "league:resetAll": "Tabela reiniciada", "league:setZone": "Zona da tabela",
     "league:addZone": "Zona adicionada", "league:removeZone": "Zona removida", "league:resetZones": "Zonas restauradas",
     "others:addGame": "Outro jogo adicionado", "others:updateGame": "Outro jogo alterado", "others:score": "Gol em outro jogo", "others:removeGame": "Outro jogo removido",
-    "others:clear": "Outros jogos limpos", "others:commitGame": "Resultado lançado na tabela",
+    "others:clear": "Outros jogos limpos", "others:alert": "Gol em outro jogo (aviso)", "others:commitGame": "Resultado lançado na tabela",
     "officials:set": "Arbitragem alterada", "officials:clear": "Arbitragem limpa",
     "stadium:set": "Dados do estádio", "stadium:addPhoto": "Foto do estádio adicionada", "stadium:removePhoto": "Foto do estádio removida",
     "stadium:movePhoto": "Foto do estádio movida", "stadium:clear": "Estádio limpo",
@@ -199,7 +197,7 @@ function setup(io) {
 
   function broadcastConnectionInfo() {
     const arr = Object.values(clients);
-    const sources = { escalacao: 0, placar: 0, eventos: 0, linhaDoTempo: 0, penaltis: 0, fimDeJogo: 0, audio: 0, informativos: 0, classificacao: 0 };
+    const sources = { escalacao: 0, placar: 0, eventos: 0, linhaDoTempo: 0, penaltis: 0, fimDeJogo: 0, inicioDeJogo: 0, campo: 0, patrocinadores: 0, informativos: 0, classificacao: 0 };
     arr.forEach((c) => { if (c.kind === "arte" && !c.preview && c.source) sources[c.source]++; });
     io.emit("connections:sync", {
       total: arr.length,
@@ -231,7 +229,7 @@ function setup(io) {
     const commit = runtime.commit;
 
     socket.emit("state:sync", S());
-    socket.emit("teams:sync", teamsStore.listTeams());
+    socket.emit("teams:sync", teamsStore.listTeamsPublic());
     socket.emit("undo:sync", undoInfo());
     socket.onAny((event, ...args) => trackEvent(event, args)); // v6.1 — desfazer do painel inteiro (roda antes de cada ação)
     broadcastConnectionInfo();
@@ -296,19 +294,21 @@ function setup(io) {
           linhaDoTempo: { ...cur.customization.linhaDoTempo, ...(c.linhaDoTempo || {}) },
           penaltis: { ...cur.customization.penaltis, ...(c.penaltis || {}) },
           fimDeJogo: { ...cur.customization.fimDeJogo, ...(c.fimDeJogo || {}) },
+          inicioDeJogo: { ...cur.customization.inicioDeJogo, ...(c.inicioDeJogo || {}) },
+          campo: { ...cur.customization.campo, ...(c.campo || {}) },
         };
       }
       commit();
     });
 
     /* ---------- Times (CRUD) ---------- */
-    socket.on("teams:list", () => socket.emit("teams:sync", teamsStore.listTeams()));
+    socket.on("teams:list", () => socket.emit("teams:sync", teamsStore.listTeamsPublic()));
 
     socket.on("teams:save", (team, ack) => {
       try {
         const saved = teamsStore.saveTeam(team || {});
         runtime.broadcastTeams();
-        if (typeof ack === "function") ack({ ok: true, team: saved });
+        if (typeof ack === "function") ack({ ok: true, team: teamsStore.publicTeam(saved) });
       } catch (err) {
         console.error("[teams:save]", err.message);
         if (typeof ack === "function") ack({ ok: false, error: err.message });
@@ -347,6 +347,11 @@ function setup(io) {
       // quem virou titular deixa o banco de reservas
       const merged = { ...S().match[side], ...allowed };
       if (Array.isArray(merged.benchIds)) merged.benchIds = merged.benchIds.filter((id) => !merged.starterIds.includes(id));
+      // v7.0 — campo tático: quem saiu da escalação sai da vaga; ao trocar de time, as vagas esvaziam
+      if (merged.formation && merged.formation.id) {
+        const changedTeam = "teamId" in allowed && allowed.teamId !== S().match[side].teamId;
+        merged.formation = Formations.sanitize({ id: merged.formation.id, slots: changedTeam ? [] : merged.formation.slots }, merged.starterIds);
+      }
       S().match[side] = merged;
       commit();
     });
@@ -472,7 +477,6 @@ function setup(io) {
         if (pc.goalExpandsCompact !== false && pc.compact) pc.compact = false;
       }
       // v5.2 — som da ação (só para o que vai ao ar)
-      if (fullEvent.showOnAir) playCue(fullEvent.type === "sub" ? "sub" : fullEvent.type === "goal" ? "gol" : fullEvent.type);
 
       const side = fullEvent.side;
       const matchSide = S().match[side];
@@ -502,6 +506,7 @@ function setup(io) {
           const idx = starterIds.indexOf(fullEvent.playerId);
           if (idx !== -1) starterIds[idx] = fullEvent.secondaryPlayerId;
           else if (!starterIds.includes(fullEvent.secondaryPlayerId)) starterIds.push(fullEvent.secondaryPlayerId);
+          if (matchSide.formation) Formations.replace(matchSide.formation, fullEvent.playerId, fullEvent.secondaryPlayerId); // v7.0 — o reserva assume a vaga no campo tático
           if (matchSide.captainId === fullEvent.playerId) matchSide.captainId = null;
         }
       }
@@ -535,7 +540,10 @@ function setup(io) {
         stats.redCards = Math.max(0, stats.redCards - 1);
       } else if (ev.type === "sub" && ev.secondaryPlayerId) {
         const idx = matchSide.starterIds.indexOf(ev.secondaryPlayerId);
-        if (idx !== -1 && !matchSide.starterIds.includes(ev.playerId)) matchSide.starterIds[idx] = ev.playerId;
+        if (idx !== -1 && !matchSide.starterIds.includes(ev.playerId)) {
+          matchSide.starterIds[idx] = ev.playerId;
+          if (matchSide.formation) Formations.replace(matchSide.formation, ev.secondaryPlayerId, ev.playerId);
+        }
         if (stats) stats.substituted = false;
         const inStats = matchSide.lineupStats[ev.secondaryPlayerId];
         if (inStats) inStats.enteredGame = false;
@@ -552,7 +560,6 @@ function setup(io) {
       pushUndo(`Gol anulado — ${ev.playerName || ""}`.trim());
       ev.annulled = true;
       if (d.note) ev.annulNote = String(d.note).slice(0, 60);
-      playCue("annul");
       const sc = scoringSide(ev);
       S().match.score[sc] = Math.max(0, S().match.score[sc] - 1);
       const stats = S().match[ev.side === "away" ? "away" : "home"].lineupStats[ev.playerId];
@@ -566,6 +573,34 @@ function setup(io) {
     // v5.0 — cartão de fim de jogo no OBS (/arte/fim-de-jogo)
     socket.on("finalcard:setVisible", (visible) => {
       S().match.finalCard = { ...getDefaultFinalCard(), ...(S().match.finalCard || {}), visible: !!visible };
+      commit();
+    });
+
+    // v7.0 — CAMPO TÁTICO: escolher a formação e distribuir os titulares nas vagas
+    //   { side, id, slots? } — sem slots, os titulares entram nas vagas na ordem da escalação.
+    socket.on("match:setFormation", ({ side, id, slots } = {}) => {
+      if (side !== "home" && side !== "away") return;
+      const ms = S().match[side];
+      pushUndo("Campo tático alterado");
+      const clean = Formations.byId(id) ? Formations.sanitize({ id, slots: Array.isArray(slots) ? slots : Formations.autoAssign(id, ms.starterIds).slots }, ms.starterIds) : { id: "", slots: [] };
+      ms.formation = clean;
+      commit();
+    });
+    // v7.0 — campo tático no OBS (/arte/campo): { visible?, side?, bench? }
+    socket.on("fieldcard:set", (d = {}) => {
+      const cur = { ...getDefaultFieldCard(), ...(S().match.fieldCard || {}) };
+      if (d && typeof d === "object") {
+        if ("visible" in d) cur.visible = !!d.visible;
+        if ("side" in d) cur.side = d.side === "away" ? "away" : "home";
+        if ("bench" in d) cur.bench = !!d.bench;
+      }
+      S().match.fieldCard = cur;
+      commit();
+    });
+
+    // v7.0 — cartão de início de jogo no OBS (/arte/inicio-de-jogo)
+    socket.on("startcard:setVisible", (visible) => {
+      S().match.startCard = { ...getDefaultStartCard(), ...(S().match.startCard || {}), visible: !!visible };
       commit();
     });
 
@@ -584,7 +619,7 @@ function setup(io) {
 
     // v5.0 — repete a animação de entrada do placar ou da escalação (botão da aba Arte)
     socket.on("art:replay", (target) => {
-      if (["placar", "escalacao", "fimDeJogo", "penaltis"].includes(target)) io.emit("art:replay", target);
+      if (["placar", "escalacao", "fimDeJogo", "inicioDeJogo", "campo", "penaltis"].includes(target)) io.emit("art:replay", target);
     });
 
     // v5.0 — DESFAZER GERAL (v6.0: com refazer e lista)
@@ -634,7 +669,7 @@ function setup(io) {
       S().visuals[i] = {
         name: String(name || (prev && prev.name) || `Visual ${i + 1}`).slice(0, 40),
         savedAt: Date.now(),
-        customization: (() => { const c = JSON.parse(JSON.stringify(S().customization)); delete c.audio; return c; })(), // sons não fazem parte do visual
+        customization: JSON.parse(JSON.stringify(S().customization)),
       };
       commit();
     });
@@ -647,9 +682,7 @@ function setup(io) {
     socket.on("visual:load", (slot) => {
       const v = Array.isArray(S().visuals) ? S().visuals[Number(slot)] : null;
       if (!v) return;
-      const keepAudio = S().customization.audio;
       S().customization = mergeCustomization(getDefaultState().customization, JSON.parse(JSON.stringify(v.customization)));
-      S().customization.audio = keepAudio || getDefaultState().customization.audio; // aplicar um visual nunca troca os sons
       commit();
     });
     socket.on("visual:delete", (slot) => {
@@ -670,6 +703,8 @@ function setup(io) {
       m.statusLabel = null;
       m.shootout = getDefaultShootout();
       m.finalCard = getDefaultFinalCard();
+      m.startCard = getDefaultStartCard();
+      m.fieldCard = getDefaultFieldCard();
       // v6.0 — nova partida: a arbitragem anterior não vale mais (classificação e outros jogos continuam)
       S().officials = { ...getDefaultOfficials(), refVisible: false, varVisible: false };
       commit();
@@ -677,31 +712,25 @@ function setup(io) {
 
     // v4.1 — botão "Testar aviso de GOL" da aba Arte: todas as Browser Sources de placar
     // (OBS e prévia) mostram um gol de exemplo, sem registrar nada na partida.
+    // v7.2 — testa o cartão de gol com foto (sem lançar gol): usa um jogador do time que tenha foto
+    socket.on("eventos:testGoal", (side) => {
+      const sd = side === "away" ? "away" : "home";
+      const tryTeams = [S().match[sd].teamId, S().match[sd === "home" ? "away" : "home"].teamId].filter(Boolean);
+      for (const tid of tryTeams) {
+        const t = teamsStore.getTeam(tid);
+        const players = ((t && t.players) || []).filter((p) => p.photo && p.photo.v);
+        const starters = players.filter((p) => (S().match[sd].starterIds || []).includes(p.id));
+        const pick = (starters[0] || players[0]);
+        if (pick) { io.emit("eventos:testGoal", { side: S().match[sd].teamId === tid ? sd : (sd === "home" ? "away" : "home"), playerId: pick.id, playerName: pick.name, minute: 23 }); return; }
+      }
+      socket.emit("eventos:testGoal:none");
+    });
     socket.on("placar:testGoal", (side) => io.emit("placar:testGoal", side === "away" ? "away" : "home"));
     // v6.1 — idem para o aviso de cobrança de pênalti (GOL! / PERDEU!)
     socket.on("penalty:testAlert", (scored) => io.emit("penalty:testAlert", { scored: scored !== false && scored !== "miss" }));
     // v5.0 — idem para o aviso de SUBSTITUIÇÃO
     socket.on("placar:testAdded", () => io.emit("placar:testAdded"));
 
-    /* ---------- Sons (v5.2) ---------- */
-    // botão de soundpad (1..8) -> toca na fonte /arte/audio
-    socket.on("audio:playPad", (n) => {
-      const req = audio.buildPlay(S().customization.audio, `pad${Number(n) || 0}`);
-      if (req) io.emit("audio:play", req);
-    });
-    // "Testar no ar" de uma ação (ignora a chave de ligado/desligado)
-    socket.on("audio:test", (cue) => {
-      const req = audio.buildPlay(S().customization.audio, String(cue), { force: true });
-      if (req) io.emit("audio:play", req);
-    });
-    socket.on("audio:stop", () => io.emit("audio:stop"));
-    // o painel avisa quando a biblioteca mudou (upload/exclusão), para as outras telas atualizarem
-    socket.on("audio:libraryChanged", () => io.emit("audio:library"));
-    // um áudio do operador foi apagado: quem usava esse áudio fica sem som
-    socket.on("audio:fileDeleted", (file) => {
-      if (audio.clearReferences(S().customization.audio, String(file || ""))) commit();
-      io.emit("audio:library");
-    });
     socket.on("placar:testSub", (side) => io.emit("placar:testSub", side === "away" ? "away" : "home"));
 
     /* ---------- Disputa de pênaltis (v4.1) ---------- */

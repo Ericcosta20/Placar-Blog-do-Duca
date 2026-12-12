@@ -1,5 +1,5 @@
 /**
- * PATROCINADORES — regras compartilhadas entre o painel e a arte (Placar App 1.1).
+ * PATROCINADORES — regras compartilhadas entre o painel e a arte (Placar App 2.0).
  * Playlist = lista de blocos { id, type: "image" | "empty", imageId, duration (s), zoom (%) } em loop infinito.
  * A posição de reprodução é calculada, não enviada: ctl = { playing, startedAt, offsetMs, visible }.
  *   tempo decorrido = offsetMs + (agora - startedAt)  (se estiver tocando)  ou  offsetMs  (se pausado)

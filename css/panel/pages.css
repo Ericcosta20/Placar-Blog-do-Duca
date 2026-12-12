@@ -567,3 +567,65 @@ textarea:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
 .sp-pos-grid button { width: 26px; height: 20px; border-radius: 5px; border: 1px solid var(--line-2); background: var(--field); cursor: pointer; padding: 0; }
 .sp-pos-grid button.active { background: var(--accent); border-color: var(--accent); }
 @media (max-width: 900px) { .sp-live-grid { grid-template-columns: 1fr; } .sp-acts { margin-left: 0; } }
+/* ---------- v7.0 — aviso da bolinha (gol em outro jogo) ---------- */
+.others-ball { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin: 0 0 12px; padding: 10px 12px; border: 1px dashed var(--line-2); border-radius: 12px; }
+.others-ball.pending { border-color: var(--accent); background: var(--accent-soft, rgba(0,87,255,.08)); }
+.others-ball .small { flex: 1 1 200px; }
+.og-alert { display: flex; gap: 6px; margin: 8px 0 6px; flex-wrap: wrap; }
+.og-alert .btn { flex: 1 1 140px; justify-content: center; }
+.others-ball.pending ~ .others-list .og-alert .btn { border-color: var(--accent); }
+.ev-ball .ico { color: #22c55e; }
+.event-buttons .ev-ball { grid-column: 1 / -1; min-height: 56px; }
+
+/* ---- v7.0 Campo tático (aba Escalação) ---- */
+#fieldCard7 { margin-top: 16px; }
+.fc-top { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 14px; margin: 10px 0 14px; }
+.fc-top .fc-form { min-width: 220px; margin: 0; }
+.fc-wrap { display: grid; grid-template-columns: minmax(0, 1fr) 230px; gap: 14px; align-items: start; }
+@media (max-width: 900px) { .fc-wrap { grid-template-columns: 1fr; } }
+.fc-pitch { position: relative; width: 100%; aspect-ratio: 5 / 6; max-height: 560px; border-radius: 12px; border: 2px solid rgba(255,255,255,.35); overflow: hidden;
+  background: repeating-linear-gradient(180deg, #1d7a3b 0 9%, #1a7036 9% 18%); }
+.fc-pitch.quadra { aspect-ratio: 4 / 5; background: linear-gradient(180deg, #1c5fae, #174f93); }
+.fc-pitch .fc-mid { position: absolute; left: 0; right: 0; top: 50%; border-top: 2px solid rgba(255,255,255,.35); }
+.fc-pitch .fc-mid::after { content: ""; position: absolute; left: 50%; top: -34px; width: 68px; height: 68px; margin-left: -34px; border: 2px solid rgba(255,255,255,.35); border-radius: 50%; }
+.fc-msg { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; padding: 20px; color: rgba(255,255,255,.8); font-size: 14px; }
+.fc-slot { position: absolute; transform: translate(-50%, -50%); min-width: 74px; min-height: 40px; display: flex; align-items: center; justify-content: center;
+  border: 2px dashed rgba(255,255,255,.55); border-radius: 12px; background: rgba(0,0,0,.18); cursor: pointer; }
+.fc-slot.full { border-style: solid; border-color: transparent; background: transparent; }
+.fc-slot.over { border-color: var(--gold); background: rgba(245,197,66,.25); }
+.fc-slot.sel .fc-chip { outline: 2px solid var(--gold); }
+.fc-role { font-size: 11px; font-weight: 700; letter-spacing: .06em; color: rgba(255,255,255,.85); padding: 6px 8px; }
+.fc-chip { display: inline-flex; align-items: center; gap: 6px; max-width: 130px; padding: 4px 8px 4px 4px; border-radius: 999px; background: var(--card); border: 1px solid var(--line);
+  color: var(--text); font-size: 12px; cursor: grab; user-select: none; touch-action: none; }
+.fc-chip b { min-width: 22px; height: 22px; padding: 0 4px; display: grid; place-items: center; border-radius: 50%; background: var(--accent); color: #fff; font-size: 11px; }
+.fc-chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fc-chip.sel { outline: 2px solid var(--gold); }
+.fc-tray { display: flex; flex-direction: column; gap: 6px; padding: 10px; border: 1px dashed var(--line-2, var(--line)); border-radius: 12px; min-height: 120px; }
+.fc-tray .fc-chip { max-width: none; }
+.fc-tray-title { font-size: 12px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+.fc-tray-title small { margin-left: 6px; color: var(--text); }
+.fc-hint { margin-top: auto; }
+.fc-obs { margin-top: 14px; align-items: center; }
+
+/* ---- v7.2 Foto do jogador (Times) ---- */
+.t-photo { width: 56px; text-align: center; }
+.ph-thumb { width: 38px; height: 38px; border-radius: 50%; border: 1px dashed var(--line-2, var(--line)); background: var(--card); color: var(--muted); display: inline-grid; place-items: center; overflow: hidden; cursor: pointer; padding: 0; }
+.ph-thumb:hover { border-color: var(--accent); color: var(--text); }
+.ph-thumb .ico { width: 18px; height: 18px; }
+.ph-thumb.has { border-style: solid; background: #1b2336; }
+.ph-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.modal-photo { width: min(700px, 100%); }
+.ph-grid { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 18px; align-items: start; }
+@media (max-width: 640px) { .ph-grid { grid-template-columns: 1fr; } }
+.ph-frame { position: relative; width: 240px; aspect-ratio: 4 / 5; border-radius: 12px; overflow: hidden; background: repeating-conic-gradient(#2a3347 0 25%, #1f2735 0 50%) 0 0 / 18px 18px; border: 1px solid var(--line-2, var(--line)); }
+.ph-frame .ph-bg { position: absolute; inset: 0; display: none; }
+.ph-frame img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.ph-empty { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); font-size: 13px; }
+.ph-controls { display: flex; flex-direction: column; gap: 12px; }
+.ph-pick { align-self: flex-start; cursor: pointer; }
+
+/* ---------- Placar App 2.0 — nome do local (Estádio / Campo / Quadra…) ---------- */
+.sd-name-field { margin: 4px 0 10px; }
+.sd-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 8px; }
+.sd-chips button { padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line-2); background: var(--field); color: var(--text-2); font-size: 13px; cursor: pointer; }
+.sd-chips button.active { background: var(--accent); border-color: var(--accent); color: #fff; }

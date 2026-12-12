@@ -33,6 +33,10 @@
         </div>
         <select class="og-away" data-k="awayId" aria-label="Time visitante"></select>
       </div>
+      <div class="og-alert">
+        <button class="btn btn-sm" data-alert="home" title="Mostra a bolinha e o nome do time da casa no OBS">${App.ico("goal")}<span class="og-al-h">Gol: casa</span></button>
+        <button class="btn btn-sm" data-alert="away" title="Mostra a bolinha e o nome do time visitante no OBS">${App.ico("goal")}<span class="og-al-a">Gol: visitante</span></button>
+      </div>
       <div class="og-bottom">
         <select data-k="status" aria-label="Situação"><option value="live">Ao vivo</option><option value="finished">Encerrado</option><option value="scheduled">Agendado</option></select>
         <input type="text" data-k="minute" maxlength="12" placeholder="Minuto" aria-label="Minuto ou horário">
@@ -61,6 +65,11 @@
         if (inp.type === "checkbox") inp.checked = v !== false;
         else if (String(inp.value) !== String(v ?? "")) inp.value = v ?? "";
       });
+      const tn = (id) => { const r = s.league.teams.find((t) => t.id === id); return r ? r.name : ""; };
+      const hn = el.querySelector(".og-al-h"), an = el.querySelector(".og-al-a");
+      const hl = "Gol: " + (tn(g.homeId) || "casa"), al = "Gol: " + (tn(g.awayId) || "visitante");
+      if (hn.textContent !== hl) hn.textContent = hl;
+      if (an.textContent !== al) an.textContent = al;
       el.querySelector(".og-hs").textContent = g.homeScore;
       el.querySelector(".og-as").textContent = g.awayScore;
       el.classList.toggle("is-off", g.onAir === false);
@@ -99,10 +108,27 @@
     const id = inp.closest(".og").dataset.id, k = inp.dataset.k;
     socket.emit("others:updateGame", { id, patch: { [k]: inp.type === "checkbox" ? inp.checked : inp.value } });
   });
+  /* v7.0 — aviso da BOLINHA: primeiro a bolinha (com som), depois o jogo e o time. */
+  let ballAt = 0;
+  const ballPending = () => Date.now() - ballAt < 30000;
+  function refreshBall() {
+    const p = ballPending();
+    $("#othersBall").classList.toggle("pending", p);
+    $("#ballHint").textContent = p ? "Agora toque em “Gol: …” no jogo e no time que marcou." : "Aperte a bolinha na hora e depois toque no jogo e no time que marcou.";
+  }
+  const sendBall = () => { socket.emit("others:alert", {}); ballAt = Date.now(); refreshBall(); setTimeout(refreshBall, 30500); };
+  $("#ballQuickBtn").addEventListener("click", sendBall);
+  $("#ballEvBtn").addEventListener("click", () => { sendBall(); App.toast("Bolinha no ar. Escolha o jogo em Outros jogos (Partida).", "ok", 3200); });
   $("#othersList").addEventListener("click", async (e) => {
     const el = e.target.closest(".og");
     if (!el) return;
     const id = el.dataset.id;
+    const al = e.target.closest("[data-alert]");
+    if (al) {
+      socket.emit("others:alert", { id, side: al.dataset.alert, addScore: $("#ballAddScore").checked, silent: ballPending() });
+      ballAt = 0; refreshBall();
+      return;
+    }
     const sc = e.target.closest("[data-score]");
     if (sc) { socket.emit("others:score", { id, side: sc.dataset.score, delta: Number(sc.dataset.d) }); return; }
     const act = e.target.closest("[data-act]");

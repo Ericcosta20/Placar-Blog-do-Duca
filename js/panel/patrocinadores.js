@@ -1,5 +1,5 @@
 /**
- * PATROCINADORES (Placar App 1.1) — galeria de logos, playlist em RASCUNHO, controles ao vivo.
+ * PATROCINADORES (Placar App 2.0) — galeria de logos, playlist em RASCUNHO, controles ao vivo.
  *   placar/sponsors/meta/ID    { name, thumb, w, h, bytes, at }   (lista da galeria, leve)
  *   placar/sponsors/images/ID  imagem em Base64 (só a arte lê, quando precisa)
  *   placar/sponsors/draft      rascunho que você edita (NÃO vai ao ar)

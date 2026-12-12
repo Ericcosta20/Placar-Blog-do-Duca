@@ -59,13 +59,15 @@
       </div>
       <p><b>Opcional — Fim de jogo:</b> cartão com o placar final e quem fez os gols. Fica invisível até você ligar “Cartão de fim de jogo” na aba <b>Partida</b>:</p>
       <div class="url-list">
+        ${urlRow("/arte/inicio-de-jogo", "Início de jogo (opcional)")}
+        ${urlRow("/arte/campo", "Campo tático (opcional)")}
         ${urlRow("/arte/fim-de-jogo", "Fim de jogo (opcional)")}
       </div>
       <p><b>Opcional — Pênaltis:</b> se o jogo puder ir para as penalidades, adicione também esta fonte (mesmo tamanho 1920×1080). Ela fica invisível até você clicar em “Mostrar no ar” na aba <b>Pênaltis</b>:</p>
       <div class="url-list">
         ${urlRow("/arte/penaltis", "Pênaltis (opcional)")}
       </div>
-      <p><b>Opcional — Classificação e Informativos (v6.1):</b> a <b>Classificação</b> tem fonte própria (só a tabela) e os <b>Informativos</b> trazem <b>Outros jogos</b>, <b>Arbitragem/VAR</b> e <b>Estádio</b>. Cada posição é ajustada em <b>Arte</b>; ficam invisíveis até você mostrar:</p>
+      <p><b>Opcional — Classificação e Informativos (v6.1):</b> a <b>Classificação</b> tem fonte própria (só a tabela) e os <b>Informativos</b> trazem <b>Outros jogos</b>, <b>Arbitragem/VAR</b> e o <b>local do jogo</b> (Estádio, Campo, Quadra… você escolhe o nome). Cada posição é ajustada em <b>Arte</b>; ficam invisíveis até você mostrar:</p>
       <div class="url-list">
         ${urlRow("/arte/classificacao", "Classificação (opcional)")}
         ${urlRow("/arte/informativos", "Informativos (opcional)")}
@@ -79,6 +81,16 @@
         <li>As artes só <b>leem</b> o Firebase: funcionam em qualquer aparelho com internet, sem precisar do painel aberto no mesmo lugar.</li>
       </ul>
       <button class="btn" data-go="dashboard">${App.ico("dashboard")}Ver se as fontes estão conectadas</button>
+    </div></div></div>
+
+    <div class="card guide-card"><div class="guide-step"><span class="step-num">★</span><div>
+      <h2>Foto do jogador no gol e nome do local (2.0)</h2>
+      <ol>
+        <li><b>Times</b> → abra o time → na linha do jogador, botão <b>Foto</b> → escolha a imagem. Ela é reduzida sozinha (até 720 × 900 px, uns 400 KB) e guardada no Firebase. Foto <b>recortada</b> (PNG sem fundo) é detectada; ajuste <b>zoom</b> e <b>posição</b> para o rosto ficar no quadro 4:5. Ideal: busto, rosto centrado, 800 × 1000 px.</li>
+        <li><b>Arte → Eventos</b> → <b>Gol com foto do jogador</b>: liga/desliga (desligado = cartão de gol de sempre), posição, entrada, tempo, tamanho e o que mostrar. Em <b>Fundo da foto</b> escolha o degradê do time, uma cor ou uma imagem sua (vale para fotos recortadas; foto com fundo usa o próprio fundo).</li>
+        <li>Teste com <b>Testar gol com foto</b>. Precisa da fonte <b>/arte/eventos</b> e do módulo Eventos ligados.</li>
+        <li><b>Partida → bloco do local</b>: escolha como chamar o lugar do jogo (<b>Estádio, Campo, Quadra, Ginásio, Arena</b> ou o seu texto). O nome vale no painel, na arte de informativos e no resumo.</li>
+      </ol>
     </div></div></div>
 
     <div class="card guide-card"><div class="guide-step"><span class="step-num">★</span><div>
@@ -107,7 +119,7 @@
         <li><b>Substituições</b>: cada time tem 5. A cada troca aparece, junto do aviso, um mini-placar de 5 quadradinhos que vão enchendo (Arte → Placar → Contador de substituições).</li>
         <li><b>Outros jogos</b> (Partida): cadastre os jogos que acontecem ao mesmo tempo, aperte <b>+</b> no gol e use <b>Mostrar jogos no ar</b>. Com o aviso automático ligado, o gol aparece sozinho mesmo com a lista escondida. A classificação acompanha os placares.</li>
         <li><b>Arbitragem</b> (Partida): preencha árbitro, assistentes, 4º árbitro e os 3 do VAR e mostre cada grupo no ar. <b>Classificação</b> (menu): edite pontos, use <b>Mostrar no ar</b> e alterne <b>Compacta</b> / <b>Completa</b>. O jogo da transmissão fica em destaque forte e os jogos paralelos em destaque suave, cada um com a sua rodada.</li>
-        <li><b>Resumo</b> (menu): baixe o relatório da partida em <b>TXT</b> ou use <b>Imprimir / salvar PDF</b>, com gols em ordem e as substituições separadas por intervalo.</li>
+        <li><b>Resumo</b> (menu): baixe o relatório da partida em <b>TXT</b> (ou copie o texto), com gols em ordem e as substituições separadas por intervalo.</li>
         <li>Errou algo? O botão <b>desfazer</b> (seta, no topo) volta a última mudança do painel inteiro — placar, eventos, escalação, tabela de classificação, outros jogos, arbitragem, estádio, opções do resumo e qualquer ajuste da aba Arte, inclusive os dos pênaltis (clique em <b>histórico</b> para ver a lista com a categoria de cada passo e voltar vários de uma vez; o botão <b>refazer</b> traz de volta; até 60 passos). Arrastar um controle deslizante conta como um passo só. O relógio e o que está no ar (mostrar/esconder placar, tabela, estádio…) nunca voltam atrás. Também dá para remover o evento no histórico.</li>
       </ol>
     </div></div></div>
@@ -145,7 +157,8 @@
         <dt>A arte fica em branco.</dt><dd>Abra o painel pelo menos uma vez (ele grava o primeiro estado no banco) e confira se o endereço da arte é o mesmo do painel, incluindo <code>?sala=</code> se usar.</dd>
         <dt>Os dados antigos não aparecem.</dt><dd>Em Banco de Dados, importe o <code>.zip</code>, a pasta <code>data</code> ou o backup .json da versão de computador.</dd>
         <dt>O escudo ou a fonte não aparece direito.</dt><dd>Use PNG com fundo transparente (o painel reduz imagens grandes para 512 px). As fontes de texto vêm do Google Fonts e precisam de internet.</dd>
-        <dt>O que não existe nesta versão?</dt><dd>Sons (áudio), fotos do estádio e PDF automático — o PDF é feito pelo botão Imprimir / salvar PDF do navegador.</dd>
+        <dt>O que não existe nesta versão?</dt><dd>Sons (áudio), PDF do resumo e fotos do estádio/local foram removidos para o app ficar leve. O resumo sai em TXT.</dd>
+        <dt>A foto do jogador não aparece no gol.</dt><dd>Confira: (1) a foto foi enviada em <b>Times</b> → jogador → <b>Foto</b>; (2) <b>Arte → Eventos</b> → “Gol com foto do jogador” está ligado; (3) o módulo <b>Eventos</b> está ligado; (4) o gol foi lançado com o jogador escolhido. Sem foto ou sem conseguir baixá-la, aparece o cartão de gol de sempre.</dd>
       </dl>
     </div></div></div>`;
   }
